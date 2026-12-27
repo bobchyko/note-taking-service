@@ -4,7 +4,7 @@ A REST API where several small teams write notes and share them within their tea
 
 Every time someone views, changes, shares or deletes a note, or is refused, it is recorded in an append-only log. Team admins can read it at `GET /api/v1/teams/{teamId}/audit-events`, without learning about anyone's private notes ([ADR 0012](docs/adr/0012-audit-log.md)).
 
-Every edit keeps the earlier version, and the author or a team admin can restore one. Sharing a note never reveals what it said while it was private ([ADR 0013](docs/adr/0013-version-history.md)).
+Every edit keeps the earlier version, and the author or a team admin can restore one. Sharing a note does not reveal its earlier private drafts ([ADR 0013](docs/adr/0013-version-history.md)).
 
 It is built with TypeScript, Express and Postgres, with assistance from Claude (Opus 5.6, Fable 5.2 and Haiku 5.5).
 
@@ -193,7 +193,7 @@ npm test
 
 The tests start their own throwaway Postgres, so the service does not have to be running and its data is not touched. For the tests that need no Docker, run `npx vitest run --project unit`.
 
-**Rather not run them yourself?** They run on GitHub for every pull request and every change to `main`. Open the [CI workflow](../../actions/workflows/ci.yml) in the Actions tab to see the results. To start a new run, click **Run workflow** there, which needs write access to the repository.
+**Rather not run them yourself?** They run on GitHub for every pull request and every change to `main`. Open the [CI workflow](https://github.com/bobchyko/note-taking-service/actions/workflows/ci.yml) in the Actions tab to see the results. To start a new run, click **Run workflow** there, which needs write access to the repository.
 
 The most important tests check that nobody sees what they should not: each kind of user is tried against every team route, and a new team route that is left out fails the tests. [ADR 0011](docs/adr/0011-testing.md) explains the approach.
 
@@ -215,8 +215,8 @@ The most important tests check that nobody sees what they should not: each kind 
 
 **Who can do what, and what outsiders learn** ([ADR 0009](docs/adr/0009-authorization.md)). Private means private from admins too. People outside a team always get a 404, because a 403 would confirm that something exists. Two parts took the most care:
 
-- **Requests that arrive together.** Every change to a team, its members or an existing note takes a lock and then checks the caller's role again. Someone demoted while they waited is refused. A note edit that has already passed that check still finishes, and their next one is refused.
-- **Features that could leak private notes.** [Version history](docs/adr/0013-version-history.md) never shows the team what a note said while it was private. The [audit log](docs/adr/0012-audit-log.md) never tells an admin that a private note exists.
+- **Requests that arrive together.** Every change to a team, its members or an existing note takes a lock and then checks the caller's role again. Someone who lost the right while they waited is refused. A note edit that has already passed that check still finishes, but the next one is refused.
+- **Features that could leak private notes.** [Version history](docs/adr/0013-version-history.md) never shows the team a note's earlier private drafts, unless the author restores one. The [audit log](docs/adr/0012-audit-log.md) never shows an admin what happened to a note while it was private.
 
 We gave up letting admins recover private notes, and some helpful error messages.
 
@@ -231,7 +231,7 @@ Two more choices were questioned and settled before we built anything: [random t
 - Password reset, first, which needs a way to send email.
 - [Sharing with one person or another team](docs/future-sharing-grants.md).
 - A view of all my notes across teams.
-- Membership and role changes in the audit log, which covers only notes today, and a limit on how long its entries are kept.
+- Membership and role changes in the audit log, which today covers only notes and refused requests from outside the team, and a limit on how long its entries are kept.
 
 **Change**
 
