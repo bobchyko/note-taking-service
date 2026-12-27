@@ -25,14 +25,14 @@ It lasts 7 days by default. `POST /auth/logout` cancels the token used to call i
 Team routes check in this order and stop at the first failure:
 
 1. 401: no valid token.
-2. 400: an ID in the path is not a UUID.
+2. 400: an ID in the path is not a UUID, or a version is not a positive whole number.
 3. 404: you are not in this team, or it does not exist.
 4. 400: the body or query string is invalid.
-5. 404: the note or member does not exist, or you may not know that it does.
+5. 404: the note, version or member does not exist, or you may not know that it does.
 6. 403: you can see it, but may not do this.
 7. 428, then 412: the `If-Match` header is missing, then out of date.
 
-The order is part of the design: an earlier error never reveals something that a later check would hide. For the same reason there is one exception. Adding a member answers 403 to non-admins before it looks up the email, so they cannot use it to test who is registered.
+The order is part of the design: an earlier error never reveals something that a later check would hide. There are two exceptions, for the same reason. Restoring a version answers 403 to people who may not edit the note before it looks up the version, so they cannot test which versions exist. Adding a member answers 403 to non-admins before it looks up the email, so they cannot use it to test who is registered.
 
 ## Errors
 
@@ -82,6 +82,16 @@ If-Match: "3"
 
 The quotes are part of the value. On a 412, read the note again, reapply your change and retry. `If-Match: *` is treated as missing, because it would allow the blind overwrite this check prevents. Deleting does not need the header. A `GET` of one note with `If-None-Match` answers 304 if the version is unchanged. See [ADR 0010](adr/0010-concurrent-edits.md).
 
+## Earlier versions
+
+Every edit adds a version, and earlier ones can be read and restored:
+
+- `GET /teams/{teamId}/notes/{noteId}/versions` lists them, newest first, without the text.
+- `GET /teams/{teamId}/notes/{noteId}/versions/{version}` returns one with its text.
+- `POST /teams/{teamId}/notes/{noteId}/versions/{version}/restore` makes a new version with the old title and body. It takes no body, but needs `If-Match` with the ETag of the note as it is now, and returns the note.
+
+If you did not write the note, you see only versions from times when it was shared, so the numbers can have gaps. See [ADR 0013](adr/0013-version-history.md).
+
 ## Listing and searching notes
 
 `GET /teams/{teamId}/notes` returns the notes you can see, newest first:
@@ -100,7 +110,7 @@ The quotes are part of the value. On a 412, read the note again, reapply your ch
 
 A `nextCursor` of `null` means this was the last page. Keep the filters the same while paging. Cursors mark a position, not a page number, so notes added or deleted in the meantime do not cause repeats or gaps. Treat them as opaque text.
 
-The audit log, `GET /teams/{teamId}/audit-events`, takes `limit` and `cursor` in the same way.
+The audit log, `GET /teams/{teamId}/audit-events`, and the versions of a note take `limit` and `cursor` in the same way.
 
 Lists of teams and members are not paged, because we expect them to stay small. They return `{ "items": [...] }` as well, so paging can be added without breaking clients.
 

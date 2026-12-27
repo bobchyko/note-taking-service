@@ -4,10 +4,11 @@
  * Every query filters by team, even when it already has a note ID. A note ID from another team
  * therefore finds nothing, whatever the caller's rights are over there (ADR 0009).
  */
-import { and, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, ilike, lt, or, sql, type SQL } from 'drizzle-orm';
 import type { Visibility } from '../../authz/policy.js';
 import type { Executor, Transaction } from '../../db/client.js';
-import { notes, users } from '../../db/schema.js';
+import { insertNoteVersions } from '../../db/note-versions.js';
+import { notes, noteVersions, users } from '../../db/schema.js';
 import type { Cursor } from '../../http/cursor.js';
 
 /** A note row together with the public details of its author. */
@@ -32,6 +33,20 @@ function visibleTo(userId: string): SQL | undefined {
 }
 
 /**
+ * The SQL form of `canViewNoteVersion` in src/authz/policy.ts, for queries that join a version with
+ * its note: all versions of my own notes, and otherwise only versions that were shared, of notes
+ * that still are. Keep the two in step.
+ *
+ * Checking only the note would show everyone what it said before it was shared (ADR 0013).
+ */
+function versionVisibleTo(userId: string): SQL | undefined {
+  return or(
+    eq(notes.authorId, userId),
+    and(eq(notes.visibility, 'team'), eq(noteVersions.visibility, 'team')),
+  );
+}
+
+/**
  * Matches notes with `text` anywhere in the title or body, ignoring case.
  *
  * In a LIKE pattern `%` and `_` are wildcards and `\` is the escape character, so each gets a
@@ -42,13 +57,17 @@ function containsText(text: string): SQL | undefined {
   return or(ilike(notes.title, pattern), ilike(notes.body, pattern));
 }
 
-/** Inserts a note and returns the stored row, including the values the database filled in. */
+/**
+ * Inserts a note with its first version, and returns the stored row, including the values the
+ * database filled in. Takes a Transaction so that neither can be stored without the other.
+ */
 export async function insertNote(
-  executor: Executor,
+  tx: Transaction,
   values: Pick<typeof notes.$inferInsert, 'teamId' | 'authorId' | 'title' | 'body' | 'visibility'>,
 ): Promise<NoteRecord['note']> {
-  const [row] = await executor.insert(notes).values(values).returning();
+  const [row] = await tx.insert(notes).values(values).returning();
   if (!row) throw new Error('Inserting a note returned no row');
+  await insertNoteVersions(tx, [row]);
   return row;
 }
 
@@ -90,7 +109,10 @@ export async function lockNote(
   return row;
 }
 
-/** Updates a locked note. Drizzle skips undefined fields and sets `updated_at` (see schema.ts). */
+/**
+ * Updates a locked note and adds the result to its version history. `editorId` is who made the
+ * change. Drizzle skips undefined fields and sets `updated_at` (see schema.ts).
+ */
 export async function updateNoteRow(
   tx: Transaction,
   key: { teamId: string; noteId: string },
@@ -100,6 +122,7 @@ export async function updateNoteRow(
     visibility?: Visibility | undefined;
     version: number;
   },
+  editorId: string,
 ): Promise<NoteRecord['note']> {
   const [row] = await tx
     .update(notes)
@@ -107,10 +130,11 @@ export async function updateNoteRow(
     .where(and(eq(notes.teamId, key.teamId), eq(notes.id, key.noteId)))
     .returning();
   if (!row) throw new Error('Updating a locked note returned no row');
+  await insertNoteVersions(tx, [row], editorId);
   return row;
 }
 
-/** Deletes a locked note. */
+/** Deletes a locked note. The database deletes its versions with it. */
 export async function deleteNoteRow(
   tx: Transaction,
   key: { teamId: string; noteId: string },
@@ -158,6 +182,98 @@ export async function listVisibleNotes(
       // Must match the cursor comparison above. The ID makes the order total, so notes created in
       // the same millisecond are neither skipped nor repeated.
       .orderBy(desc(notes.createdAt), desc(notes.id))
+      .limit(filter.limit)
+  );
+}
+
+/** A stored version together with the public details of whoever made it. */
+export interface NoteVersionRecord {
+  version: typeof noteVersions.$inferSelect;
+  createdBy: { id: string; displayName: string };
+}
+
+/** The columns of a {@link NoteVersionRecord}. */
+const versionRecordColumns = {
+  version: noteVersions,
+  createdBy: { id: users.id, displayName: users.displayName },
+};
+
+/**
+ * Loads one version of a note, or undefined if there is none with that number.
+ *
+ * It does NOT check visibility: the caller must ask `canViewNoteVersion`, and must answer "hidden"
+ * and "missing" the same way. Versions never change, so reading one needs no lock.
+ */
+export async function findNoteVersion(
+  executor: Executor,
+  key: { teamId: string; noteId: string; version: number },
+): Promise<NoteVersionRecord | undefined> {
+  const [row] = await executor
+    .select(versionRecordColumns)
+    .from(noteVersions)
+    // Only for the team filter: like every query here, this must find nothing in another team.
+    .innerJoin(notes, eq(notes.id, noteVersions.noteId))
+    .innerJoin(users, eq(users.id, noteVersions.createdBy))
+    .where(
+      and(
+        eq(notes.teamId, key.teamId),
+        eq(noteVersions.noteId, key.noteId),
+        eq(noteVersions.version, key.version),
+      ),
+    );
+  return row;
+}
+
+/** A version without its body, which the list leaves out: 100 of them could be megabytes. */
+export type NoteVersionSummaryRecord = Omit<NoteVersionRecord, 'version'> & {
+  version: Omit<NoteVersionRecord['version'], 'body'>;
+};
+
+/**
+ * Lists the versions of a note that the user may see, newest first. `before` is the last version
+ * number of the previous page.
+ *
+ * The filter also reads the note's visibility, so this stays safe if the note is un-shared after
+ * the caller checked it. Filtering here, not afterwards, keeps hidden versions from showing up as
+ * short pages or in cursors.
+ */
+export async function listVisibleNoteVersions(
+  executor: Executor,
+  filter: {
+    teamId: string;
+    noteId: string;
+    userId: string;
+    limit: number;
+    before?: number | undefined;
+  },
+): Promise<NoteVersionSummaryRecord[]> {
+  return (
+    executor
+      .select({
+        version: {
+          noteId: noteVersions.noteId,
+          version: noteVersions.version,
+          title: noteVersions.title,
+          visibility: noteVersions.visibility,
+          createdBy: noteVersions.createdBy,
+          createdAt: noteVersions.createdAt,
+        },
+        createdBy: versionRecordColumns.createdBy,
+      })
+      .from(noteVersions)
+      .innerJoin(notes, eq(notes.id, noteVersions.noteId))
+      .innerJoin(users, eq(users.id, noteVersions.createdBy))
+      .where(
+        and(
+          eq(notes.teamId, filter.teamId),
+          eq(noteVersions.noteId, filter.noteId),
+          versionVisibleTo(filter.userId),
+          filter.before === undefined ? undefined : lt(noteVersions.version, filter.before),
+        ),
+      )
+      // By number, not by time: an edit that waited for a lock has the time it started, which can
+      // be before that of the edit it waited for.
+      .orderBy(desc(noteVersions.version))
       .limit(filter.limit)
   );
 }

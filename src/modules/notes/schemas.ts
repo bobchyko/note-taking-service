@@ -85,3 +85,47 @@ export const noteListSchema = z
   })
   .openapi('NoteList');
 export type NoteListResponse = z.output<typeof noteListSchema>;
+
+/** Query string of GET /notes/:noteId/versions. */
+export const listNoteVersionsQuerySchema = z.strictObject({
+  // Query values arrive as strings, hence the coercion.
+  limit: z.coerce.number().int().min(1).max(100).default(20).openapi({
+    description: 'Largest number of versions to return.',
+  }),
+  cursor: z.string().optional().openapi({ description: '`nextCursor` from the previous page.' }),
+});
+export type ListNoteVersionsQuery = z.output<typeof listNoteVersionsQuerySchema>;
+
+/** One entry in the list of versions: everything but the body. */
+export const noteVersionSummarySchema = z
+  .object({
+    version: z.int().openapi({ example: 1 }),
+    title: z.string().openapi({ example: 'Sprint retro' }),
+    visibility: visibilitySchema.openapi({
+      description: 'Who could see the note at this version.',
+    }),
+    createdBy: z
+      .object({ id: uuidSchema, displayName: z.string().openapi({ example: 'Alice' }) })
+      .openapi({ description: 'Who made this version.' }),
+    createdAt: timestampSchema,
+  })
+  .openapi('NoteVersionSummary');
+export type NoteVersionSummaryResponse = z.output<typeof noteVersionSummarySchema>;
+
+/** One version with its full text. */
+export const noteVersionSchema = noteVersionSummarySchema
+  .extend({ body: z.string().openapi({ example: 'What went well: ...' }) })
+  .openapi('NoteVersion');
+export type NoteVersionResponse = z.output<typeof noteVersionSchema>;
+
+/** One page of versions. */
+export const noteVersionListSchema = z
+  .object({
+    items: z.array(noteVersionSummarySchema),
+    nextCursor: z
+      .string()
+      .nullable()
+      .openapi({ description: 'Pass as `cursor` to get the next page; null on the last page.' }),
+  })
+  .openapi('NoteVersionList');
+export type NoteVersionListResponse = z.output<typeof noteVersionListSchema>;

@@ -8,6 +8,7 @@ import {
   canPerformTeamAction,
   canRemoveMember,
   canViewNote,
+  canViewNoteVersion,
   decideNoteAction,
   NOTE_ACTIONS,
   ROLES,
@@ -18,6 +19,7 @@ import {
   type Role,
   type TeamAction,
   type Visibility,
+  versionVisibility,
 } from '../../src/authz/policy.js';
 
 describe('team actions', () => {
@@ -107,5 +109,48 @@ describe('note actions', () => {
       cases.map((c) => [c.role, c.relation, c.visibility, c.action].join('/')),
     );
     expect(unique.size).toBe(ROLES.length * 2 * VISIBILITIES.length * NOTE_ACTIONS.length);
+  });
+});
+
+describe('versions of a note', () => {
+  // [role, relation, visibility of the note now, visibility of the version, may see the version]
+  const table: [Role, 'author' | 'other', Visibility, Visibility, boolean][] = [
+    // Authors see their whole history.
+    ['admin', 'author', 'private', 'private', true],
+    ['admin', 'author', 'private', 'team', true],
+    ['admin', 'author', 'team', 'private', true],
+    ['admin', 'author', 'team', 'team', true],
+    ['member', 'author', 'private', 'private', true],
+    ['member', 'author', 'private', 'team', true],
+    ['member', 'author', 'team', 'private', true],
+    ['member', 'author', 'team', 'team', true],
+    // Everyone else, admins included: only a shared version of a note that is still shared.
+    ['admin', 'other', 'private', 'private', false],
+    ['admin', 'other', 'private', 'team', false],
+    ['admin', 'other', 'team', 'private', false],
+    ['admin', 'other', 'team', 'team', true],
+    ['member', 'other', 'private', 'private', false],
+    ['member', 'other', 'private', 'team', false],
+    ['member', 'other', 'team', 'private', false],
+    ['member', 'other', 'team', 'team', true],
+  ];
+
+  it.each(table)('%s, %s, %s note, %s version: %s', (role, relation, now, then, visible) => {
+    const note = { authorId: relation === 'author' ? 'me' : 'someone-else', visibility: now };
+    expect(canViewNoteVersion({ userId: 'me', role }, note, { visibility: then })).toBe(visible);
+  });
+
+  it('covers every combination', () => {
+    const unique = new Set(table.map((row) => row.slice(0, 4).join('/')));
+    expect(unique.size).toBe(ROLES.length * 2 * VISIBILITIES.length ** 2);
+  });
+
+  it.each<[Visibility, Visibility, Visibility]>([
+    ['private', 'private', 'private'],
+    ['private', 'team', 'private'],
+    ['team', 'private', 'private'],
+    ['team', 'team', 'team'],
+  ])('a %s note with a %s version counts as %s', (now, then, effective) => {
+    expect(versionVisibility({ visibility: now }, { visibility: then })).toBe(effective);
   });
 });

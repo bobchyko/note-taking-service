@@ -11,7 +11,7 @@
 - **People outside a team get 404** for everything in it. A 403 would confirm that the team or note exists.
 - **A team always has an admin.** Removing or demoting the last one is refused. The check locks the team row first, so two admins leaving at the same moment cannot both succeed.
 
-**One exception to the usual order of checks:** adding a member checks for the admin role (403) before looking up the email (404). In the usual order, any plain member could test which addresses are registered.
+**An exception to the usual order of checks:** adding a member checks for the admin role (403) before looking up the email (404). In the usual order, any plain member could test which addresses are registered. Restoring an earlier version also checks permission first ([ADR 0013](0013-version-history.md)).
 
 Every rule is a pure function in `src/authz/policy.ts`. The full table is in [authorization.md](../authorization.md).
 

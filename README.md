@@ -4,6 +4,8 @@ A REST API where several small teams write notes and share them within their tea
 
 Every time someone views, changes, shares or deletes a note, or is refused, it is recorded in an append-only log. Team admins can read it at `GET /api/v1/teams/{teamId}/audit-events`, without learning about anyone's private notes ([ADR 0012](docs/adr/0012-audit-log.md)).
 
+Every edit keeps the earlier version, and the author or a team admin can restore one. Sharing a note never reveals what it said while it was private ([ADR 0013](docs/adr/0013-version-history.md)).
+
 It is built with TypeScript, Express and Postgres.
 
 > **Cautious about running a stranger's code? Good.** [Before you run this](docs/reviewer-safety.md) lists what this repository runs, how to check it on GitHub first, and the safest way to try it.
@@ -224,8 +226,7 @@ Two more choices were questioned and settled before we built anything: [random t
 
 **Add**
 
-- **Version history**, first. We stop people overwriting each other, but a bad edit that was accepted cannot be undone. The hard part is privacy: sharing a note must not reveal drafts from when it was private.
-- Password reset, which needs a way to send email.
+- Password reset, first, which needs a way to send email.
 - [Sharing with one person or another team](docs/future-sharing-grants.md).
 - A view of all my notes across teams.
 

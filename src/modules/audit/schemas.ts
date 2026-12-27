@@ -39,7 +39,8 @@ export const auditEventSchema = z
       .openapi({
         description:
           'For `note.update`, `note.share` and `note.unshare`: the fields whose value changed, or ' +
-          'would have if the request had been allowed. Null for other actions.',
+          'would have if the request had been allowed. For `note.restore-version`: the fields ' +
+          'whose value changed, or null if it was refused. Null for other actions.',
       }),
     createdAt: timestampSchema,
   })

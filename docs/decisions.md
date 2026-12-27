@@ -2,14 +2,14 @@
 
 The requirement left most choices open. These are the six we had to make, plus one that deserves its own explanation. Each links to a fuller record with the costs and when to revisit.
 
-| Choice    | We chose                                                           | Main reason                                            | Runner-up              | Close? |
-| --------- | ------------------------------------------------------------------ | ------------------------------------------------------ | ---------------------- | ------ |
-| Language  | [TypeScript on Node 24](adr/0002-language-typescript.md)           | We know it best                                        | Go                     | No     |
-| Framework | [Express 5 with Zod](adr/0003-framework-express.md)                | Almost any reviewer can read it                        | Fastify                | Yes    |
-| Storage   | [Postgres with Drizzle](adr/0004-storage-postgres.md)              | Closest to how a multi-team service really runs        | SQLite                 | Yes    |
-| Schema    | [Five tables, one visibility flag](adr/0005-schema-and-sharing.md) | One rule decides who sees a note                       | A grants table         | Yes    |
-| Endpoints | [REST, nested under the team](adr/0006-api-endpoints.md)           | The team check is hard to forget                       | Flat `/notes` routes   | No     |
-| Scope     | [Capture, share, and make both trustworthy](adr/0007-scope.md)     | A small service whose privacy holds beats a larger one | Adding version history | Yes    |
+| Choice    | We chose                                                           | Main reason                                            | Runner-up                      | Close? |
+| --------- | ------------------------------------------------------------------ | ------------------------------------------------------ | ------------------------------ | ------ |
+| Language  | [TypeScript on Node 24](adr/0002-language-typescript.md)           | We know it best                                        | Go                             | No     |
+| Framework | [Express 5 with Zod](adr/0003-framework-express.md)                | Almost any reviewer can read it                        | Fastify                        | Yes    |
+| Storage   | [Postgres with Drizzle](adr/0004-storage-postgres.md)              | Closest to how a multi-team service really runs        | SQLite                         | Yes    |
+| Schema    | [Five tables, one visibility flag](adr/0005-schema-and-sharing.md) | One rule decides who sees a note                       | A grants table                 | Yes    |
+| Endpoints | [REST, nested under the team](adr/0006-api-endpoints.md)           | The team check is hard to forget                       | Flat `/notes` routes           | No     |
+| Scope     | [Capture, share, and make both trustworthy](adr/0007-scope.md)     | A small service whose privacy holds beats a larger one | Version history from the start | Yes    |
 
 ## Login: random tokens instead of JWTs
 
@@ -29,6 +29,7 @@ Logging in returns a random token. The database keeps a hash of it, and logging 
 - [ADR 0010](adr/0010-concurrent-edits.md): stale edits are rejected, not merged or overwritten.
 - [ADR 0011](adr/0011-testing.md): tests run against a real Postgres.
 - [ADR 0012](adr/0012-audit-log.md): every note access is recorded, and a request that cannot be recorded fails.
+- [ADR 0013](adr/0013-version-history.md): every version of a note is kept, and sharing a note does not share its private drafts.
 
 ## Build log
 

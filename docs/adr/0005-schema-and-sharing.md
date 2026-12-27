@@ -14,7 +14,7 @@ Each note has one team, one author, and a `visibility` that is either `private` 
 
 > they wrote it, **or** its visibility is `team`.
 
-Reading, listing and searching all use that one rule.
+Reading, listing and searching all use that one rule. Two tables were added later: `audit_events` ([ADR 0012](0012-audit-log.md)) and `note_versions`, whose visibility rule builds on this one ([ADR 0013](0013-version-history.md)).
 
 ## Main reason
 

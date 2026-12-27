@@ -7,21 +7,26 @@ import {
   problemResponses,
   type RegisterPaths,
 } from '../../http/openapi.js';
-import { uuidSchema } from '../../http/schemas.js';
+import { uuidSchema, versionParamSchema } from '../../http/schemas.js';
 import { z } from '../../http/zod.js';
 import {
   createNoteSchema,
   listNotesQuerySchema,
+  listNoteVersionsQuerySchema,
   noteListSchema,
   noteSchema,
+  noteVersionListSchema,
+  noteVersionSchema,
   updateNoteSchema,
 } from './schemas.js';
 
 const COLLECTION_PATH = `${API_PREFIX}/teams/{teamId}/notes`;
 const NOTE_PATH = `${COLLECTION_PATH}/{noteId}`;
+const VERSIONS_PATH = `${NOTE_PATH}/versions`;
 
 const teamParams = z.object({ teamId: uuidSchema });
 const noteParams = teamParams.extend({ noteId: uuidSchema });
+const versionParams = noteParams.extend({ version: versionParamSchema });
 
 /** Response header sent with every single note. */
 const etagHeader = {
@@ -111,8 +116,63 @@ export const registerNotesPaths: RegisterPaths = (registry) => {
     path: NOTE_PATH,
     summary: 'Delete a note',
     description:
-      'Permanently deletes the note. Allowed for its author, and for team admins if it is shared.',
+      'Permanently deletes the note and all its versions. Allowed for its author, and for team admins if it is shared.',
     request: { params: noteParams },
     responses: { 204: { description: 'Deleted' }, ...problemResponses(400, 401, 403, 404) },
+  });
+
+  registry.registerPath({
+    ...common,
+    method: 'get',
+    path: VERSIONS_PATH,
+    summary: "List a note's versions",
+    description:
+      'Newest first, without the text. The author sees every version. Everyone else, admins ' +
+      'included, sees only versions from times when the note was shared with the team, and only ' +
+      'while it is shared now. Hidden versions are left out without saying so.',
+    request: { params: noteParams, query: listNoteVersionsQuerySchema },
+    responses: {
+      200: jsonResponse('One page of versions', noteVersionListSchema),
+      ...problemResponses(400, 401, 404),
+    },
+  });
+
+  registry.registerPath({
+    ...common,
+    method: 'get',
+    path: `${VERSIONS_PATH}/{version}`,
+    summary: 'Get one version of a note',
+    description: 'Returns 404 for a version you may not see, as for one that does not exist.',
+    request: { params: versionParams },
+    responses: {
+      200: jsonResponse('The version, with its text', noteVersionSchema),
+      ...problemResponses(400, 401, 404),
+    },
+  });
+
+  registry.registerPath({
+    ...common,
+    method: 'post',
+    path: `${VERSIONS_PATH}/{version}/restore`,
+    summary: 'Restore an earlier version',
+    description:
+      'Gives the note the title and body of an earlier version. This adds a new version, so ' +
+      'nothing is lost and a restore can be undone. Who can see the note does not change. ' +
+      'Allowed for the author, and for team admins if the note is shared and they can see that ' +
+      'version. **Careful, authors:** restoring a version from when the note was private, while ' +
+      'the note is shared, publishes that text to the team. Send the ETag of the note, not of ' +
+      'the old version, in `If-Match`.',
+    request: {
+      params: versionParams,
+      headers: z.object({
+        'If-Match': z
+          .string()
+          .openapi({ example: '"2"', description: "ETag of the note's current version" }),
+      }),
+    },
+    responses: {
+      200: { ...jsonResponse('The note after the restore', noteSchema), headers: etagHeader },
+      ...problemResponses(400, 401, 403, 404, 412, 428),
+    },
   });
 };

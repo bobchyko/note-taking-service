@@ -5,6 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Role } from '../../src/authz/policy.js';
 import type { Database } from '../../src/db/client.js';
+import { insertNoteVersions } from '../../src/db/note-versions.js';
 import { memberships, notes, sessions, teams, users } from '../../src/db/schema.js';
 import { hashPassword } from '../../src/security/password.js';
 import { generateToken, hashToken } from '../../src/security/token.js';
@@ -86,7 +87,8 @@ export async function createTeam(
 
 /**
  * Creates a note, private unless told otherwise. Any column can be set, such as `createdAt` for
- * paging tests that need equal timestamps.
+ * paging tests that need equal timestamps. Like the app, it stores the note's version as well; with
+ * a `version` above 1, the earlier ones are missing, as for notes older than the version history.
  */
 export async function createNote(
   db: Database,
@@ -94,9 +96,12 @@ export async function createNote(
   author: { id: string },
   values: Partial<Omit<typeof notes.$inferInsert, 'teamId' | 'authorId'>> = {},
 ): Promise<TestNote> {
-  const rows = await db
-    .insert(notes)
-    .values({ title: 'Test note', ...values, teamId: team.id, authorId: author.id })
-    .returning();
-  return first(rows);
+  return db.transaction(async (tx) => {
+    const rows = await tx
+      .insert(notes)
+      .values({ title: 'Test note', ...values, teamId: team.id, authorId: author.id })
+      .returning();
+    await insertNoteVersions(tx, rows);
+    return first(rows);
+  });
 }

@@ -136,6 +136,40 @@ export const notes = pgTable(
 );
 
 /**
+ * Every version of every note, the current one included (ADR 0013). Rows are only added, and only
+ * through src/db/note-versions.ts, in the transaction that creates or changes the note.
+ *
+ * Do not return a row without asking `canViewNoteVersion` in src/authz/policy.ts or using its SQL
+ * form: this table holds what a shared note said while it was still private.
+ */
+export const noteVersions = pgTable(
+  'note_versions',
+  {
+    /** Deleting a note deletes its history too, so "delete" really removes the text. */
+    noteId: uuid('note_id')
+      .notNull()
+      .references(() => notes.id, { onDelete: 'cascade' }),
+    version: integer('version').notNull(),
+    title: text('title').notNull(),
+    body: text('body').notNull(),
+    /** Who could see the note at this version. Decides who may read this row later. */
+    visibility: text('visibility').$type<Visibility>().notNull(),
+    /** Who made this version: the author, or an admin who edited a shared note. */
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    /** Always copied from `notes.updated_at`, so a note and its latest version agree. */
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (table) => [
+    // Also serves the list: one note's versions, read backwards for "newest first".
+    primaryKey({ name: 'note_versions_pkey', columns: [table.noteId, table.version] }),
+    check('note_versions_visibility_valid', sql`${table.visibility} in ('private', 'team')`),
+    check('note_versions_version_positive', sql`${table.version} >= 1`),
+  ],
+);
+
+/**
  * Who did what to which note, or tried to (ADR 0012). Rows are only ever added: a trigger from
  * migration 0002 rejects UPDATE, DELETE and TRUNCATE. Drizzle cannot describe triggers, so this
  * file does not show it.
