@@ -17,6 +17,8 @@ If you already started everything with `docker compose up`, first run `docker co
 
 If port 5432 is taken, set `DB_PORT` in `.env` and use the same port in `DATABASE_URL`.
 
+[.npmrc](../.npmrc) turns off dependency install scripts, because nothing here needs them. See [Before you run this](reviewer-safety.md).
+
 ## Commands
 
 | Command                  | What it does                                                |
