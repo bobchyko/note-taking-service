@@ -104,4 +104,4 @@ Lists of teams and members are not paged, because we expect them to stay small. 
 
 ## Rate limits
 
-Registration and failed logins are limited per client IP: 20 each in 15 minutes by default. Successful logins do not count. Responses carry `RateLimit` headers. Other endpoints have no limit.
+Registration and failed logins are limited per client IP: 20 each in 15 minutes by default. Successful logins do not count once they finish, but logins still in progress do, so more than 20 at the same moment from one address can also get a 429. Responses carry `RateLimit` headers. Other endpoints have no limit.

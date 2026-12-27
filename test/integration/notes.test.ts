@@ -139,6 +139,15 @@ describe('editing a note', () => {
     expect((await t.as(author).get(notePath(note))).body).toEqual(res.body);
   });
 
+  it('moves updatedAt forward and leaves createdAt alone', async () => {
+    const created = new Date('2026-01-01T00:00:00.000Z');
+    const note = await createNote(t.db, team, author, { createdAt: created, updatedAt: created });
+    const res = await edit(author, note, { title: 'New' });
+    expect(res.status).toBe(200);
+    expect(res.body.createdAt).toBe(created.toISOString());
+    expect(Date.parse(res.body.updatedAt as string)).toBeGreaterThan(created.getTime());
+  });
+
   it('lets an admin edit a team note, which stays attributed to its author', async () => {
     const note = await createNote(t.db, team, author, { visibility: 'team' });
     const res = await edit(admin, note, { body: 'Fixed a typo' });
