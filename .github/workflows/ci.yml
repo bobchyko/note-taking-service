@@ -1,0 +1,39 @@
+# Runs every check a contributor can run locally, then proves the Docker setup starts from scratch.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run build
+      # Integration tests start their own Postgres container; GitHub's runners include Docker.
+      - run: npm run test:coverage
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      # `--wait` fails the job unless both health checks pass.
+      - run: docker compose up --build --wait
+      - run: curl --fail --silent --show-error http://localhost:3000/healthz
+      - if: failure()
+        run: docker compose logs
