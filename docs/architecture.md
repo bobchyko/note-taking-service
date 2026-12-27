@@ -1,12 +1,59 @@
 # Architecture
 
-One Node process and one Postgres database. There is no cache, queue or other service.
+The whole service on one page, with three pictures. For the reasons behind it, read the [decisions on one page](decisions.md).
+
+## The system
+
+One Node process and one Postgres database. There is no cache, queue or other service. Every request for a team's data passes the same three checks before it reaches a note.
 
 ```mermaid
 flowchart LR
-  client[Client] -->|HTTP and JSON| app[Express app]
-  app --> pg[(Postgres)]
+  client["Client<br/>Swagger UI, curl or an app"]
+
+  subgraph app["Express app"]
+    direction LR
+    login["Login check<br/>who are you?"]
+    member["Membership check<br/>are you in this team?"]
+    policy["Permission rules<br/>may you do this?"]
+    modules["Teams, members, notes,<br/>versions, audit log"]
+    login --> member --> policy --> modules
+  end
+
+  subgraph pg["Postgres"]
+    data[("Users, sessions, teams,<br/>notes and versions")]
+    audit[("Audit log<br/>append-only")]
+  end
+
+  client -->|"HTTP and JSON"| login
+  modules --> data
+  modules --> audit
 ```
+
+The checks read the database too: sessions for the first, and the caller's role for the second. Requests that are not about a particular team, such as logging in, skip the ones that do not apply.
+
+## Who can open or edit a note
+
+```mermaid
+flowchart LR
+  team("In the team that<br/>owns the note?") -->|yes| author("Wrote the note?")
+  author -->|no| shared("Shared with<br/>the team?")
+  shared -->|yes| admin("Team admin?")
+
+  team -->|no| hidden["404: looks as if it<br/>does not exist"]
+  shared -->|"no, even for admins"| hidden
+  author -->|yes| all["Read, edit,<br/>share, delete"]
+  admin -->|yes| most["Read, edit,<br/>delete"]
+  admin -->|no| read["Read only"]
+
+  classDef no fill:#fde2e1,stroke:#c0392b,color:#1f1f1f
+  classDef yes fill:#dff3e4,stroke:#2e8b57,color:#1f1f1f
+  class hidden no
+  class all,most,read yes
+```
+
+This is for someone who is logged in; anyone else gets a 401. If they can see a note but may not do something to it, they get a 403.
+
+[Who can do what](authorization.md) has the full table, including teams, members and earlier versions.
 
 ## Where things live
 
@@ -36,7 +83,35 @@ The `notes` module has one more, `version-service.ts`, for the version history.
 
 ## What happens to a request
 
-Take `PATCH /api/v1/teams/{teamId}/notes/{noteId}`:
+Take an edit, `PATCH /api/v1/teams/{teamId}/notes/{noteId}`. This is what happens when it succeeds:
+
+```mermaid
+sequenceDiagram
+  actor Bob
+  participant App as Express app
+  participant DB as Postgres
+
+  Bob->>App: PATCH note, If-Match: "2"
+  App->>DB: Find the session for this token
+  App->>DB: Find Bob's role in the team
+  App->>App: Validate the body
+
+  rect rgba(100, 150, 220, 0.15)
+    Note over App,DB: One transaction: all of it is saved, or none of it
+    App->>DB: Lock the note and read it
+    App->>DB: Read Bob's role again
+    App->>App: May Bob edit it? Is it still version 2?
+    App->>DB: Save the note as version 3
+    App->>DB: Add version 3 to the history
+    App->>DB: Add an audit event
+  end
+
+  App-->>Bob: 200, ETag: "3"
+```
+
+If someone else edits the note at the same moment, their request waits at the lock. It then finds version 3 where it expected version 2, and gets a 412 instead of overwriting Bob's change.
+
+Step by step, with what can go wrong:
 
 1. **Shared middleware** logs the request, without the token or the query string, and sets security headers.
 2. **`requireAuth`** hashes the bearer token and looks up a live session. None: 401.
