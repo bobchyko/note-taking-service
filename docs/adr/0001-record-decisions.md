@@ -18,7 +18,7 @@ One long design document. It lost because it mixes decisions of different ages, 
 
 ## Cost we accept
 
-Eleven small files to keep accurate. When a decision changes, we add a new ADR and mark the old one as replaced, instead of rewriting history.
+Twelve small files to keep accurate. When a decision changes, we add a new ADR and mark the old one as replaced, instead of rewriting history.
 
 ## Revisit when
 
