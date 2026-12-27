@@ -10,7 +10,7 @@ import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
@@ -18,6 +18,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { migrateDatabase } from '../../src/db/migrate.js';
 import { auditEvents, notes, noteVersions } from '../../src/db/schema.js';
 import { seedDemoData } from '../../src/db/seed.js';
+import { listVisibleNoteVersions } from '../../src/modules/notes/repository.js';
 import { createTestApp, type TestApp } from '../helpers/app.js';
 import { expectProblem } from '../helpers/assertions.js';
 import { createTestDatabase } from '../helpers/database.js';
@@ -261,13 +262,41 @@ describe('reading versions', () => {
     }
     expectProblem(await t.as(author).get(versionsPath(id, '?limit=0')), 400, 'VALIDATION_ERROR');
     expectProblem(await t.as(author).get(versionsPath(id, '?q=x')), 400, 'VALIDATION_ERROR');
-    const huge = Buffer.from('[99999999999]').toString('base64url');
-    for (const cursor of ['wrong', huge]) {
+    const encoded = ['[99999999999]', '[0]', '[1,2]', '["2026-01-01T00:00:00.000Z","x"]'].map(
+      (json) => Buffer.from(json).toString('base64url'),
+    );
+    for (const cursor of ['wrong', ...encoded]) {
       const res = await t.as(author).get(versionsPath(id, `?cursor=${cursor}`));
       expectProblem(res, 400, 'INVALID_CURSOR');
     }
+    // Checked before membership, like any malformed ID, so it says nothing about the team.
+    const outsider = await createUser(t.db);
+    expectProblem(await t.as(outsider).get(versionsPath(id, '/x')), 400, 'VALIDATION_ERROR');
     // The largest valid number is simply a version that does not exist.
     expectProblem(await t.as(author).get(versionsPath(id, '/2147483647')), 404, 'NOT_FOUND');
+  });
+
+  it('are ordered by number, even if their times say otherwise', async () => {
+    const id = await create({ title: 'One' });
+    await edit(author, id, 1, { title: 'Two' });
+    // An edit that waited for a lock is stamped with the time it started waiting.
+    await t.db
+      .update(noteVersions)
+      .set({ createdAt: new Date('2020-01-01T00:00:00Z') })
+      .where(and(eq(noteVersions.noteId, id), eq(noteVersions.version, 2)));
+    const res = await t.as(author).get(versionsPath(id));
+    expect((res.body.items as { version: number }[]).map((v) => v.version)).toEqual([2, 1]);
+  });
+
+  it('hides shared versions from teammates in the query itself once the note is private', async () => {
+    const id = await create({ title: 'Plan', visibility: 'team' });
+    await edit(author, id, 1, { visibility: 'private' });
+    // Called directly, because the endpoint checks the note first. This filter is what counts when
+    // the author stops sharing between that check and this query.
+    const list = (userId: string) =>
+      listVisibleNoteVersions(t.db, { teamId: team.id, noteId: id, userId, limit: 10 });
+    expect(await list(member.id)).toEqual([]);
+    expect(await list(author.id)).toHaveLength(2);
   });
 
   it("does not reach another team's note through this team's URL", async () => {
@@ -537,7 +566,7 @@ describe('the audit log', () => {
 });
 
 describe('the migration', () => {
-  it('gives existing notes their current version, credited to the author', async () => {
+  it('gives existing notes their current version, credited to whoever last changed them', async () => {
     const database = await createTestDatabase({ empty: true });
     const pool = new pg.Pool({ connectionString: database.url });
     const source = fileURLToPath(new URL('../../drizzle', import.meta.url));
@@ -564,16 +593,41 @@ describe('the migration', () => {
         from u, t, (values ('New', '', 'private', 1), ('Edited', 'text', 'team', 7))
           as v (title, body, visibility, version)`);
 
+      // An admin edited the shared note, then somebody read it and was refused an edit. Only the edit
+      // may count. The other note has no events, as if it were older than the audit log.
+      await pool.query(`
+        with a as (insert into users (email, display_name, password_hash)
+                   values ('admin@example.com', 'Admin', 'x') returning id),
+             n as (select id, team_id, author_id from notes where title = 'Edited')
+        insert into audit_events
+          (team_id, actor_id, action, outcome, note_id, note_visibility, created_at)
+        select n.team_id, case when v.by_admin then a.id else n.author_id end,
+               v.action, v.outcome, n.id, 'team', v.at::timestamptz
+        from n, a, (values
+          ('note.create', 'allowed', false, '2026-01-01T00:00:00Z'),
+          ('note.update', 'allowed', true, '2026-01-02T00:00:00Z'),
+          ('note.view', 'allowed', false, '2026-01-03T00:00:00Z'),
+          ('note.update', 'denied', false, '2026-01-04T00:00:00Z')
+        ) as v (action, outcome, by_admin, at)`);
+
       await migrateDatabase(pool);
 
       const result = await pool.query(`
-        select v.version, v.title, v.body, v.visibility, v.created_by = n.author_id as by_author,
+        select v.version, v.title, v.body, v.visibility, u.display_name as made_by,
                v.created_at = n.updated_at as same_time
-        from note_versions v join notes n on n.id = v.note_id order by v.version`);
-      const base = { by_author: true, same_time: true };
+        from note_versions v join notes n on n.id = v.note_id join users u on u.id = v.created_by
+        order by v.version`);
+      const base = { same_time: true };
       expect(result.rows).toEqual([
-        { ...base, version: 1, title: 'New', body: '', visibility: 'private' },
-        { ...base, version: 7, title: 'Edited', body: 'text', visibility: 'team' },
+        { ...base, version: 1, title: 'New', body: '', visibility: 'private', made_by: 'Old' },
+        {
+          ...base,
+          version: 7,
+          title: 'Edited',
+          body: 'text',
+          visibility: 'team',
+          made_by: 'Admin',
+        },
       ]);
     } finally {
       await pool.end();
