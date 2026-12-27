@@ -46,7 +46,7 @@ For one existing note (`/teams/{teamId}/notes/{noteId}`):
 
 ## The audit log
 
-Every access to a note is recorded, and so is every refusal ([ADR 0012](adr/0012-audit-log.md)). Team admins can read the log, but it must not become a way around private notes:
+Every access to a note is recorded, and so are refused attempts on notes and requests from outside the team ([ADR 0012](adr/0012-audit-log.md) lists the exceptions). Team admins can read the log, but it must not become a way around private notes:
 
 - Admins see events from the time a note was shared with the team, including the moments it was shared and un-shared.
 - What happened while a note was private is stored but never shown to them, not even their own refused attempts. Only someone with direct access to the database can see it.

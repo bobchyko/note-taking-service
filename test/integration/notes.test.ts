@@ -7,7 +7,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import type { Response } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Transaction } from '../../src/db/client.js';
-import { memberships, notes, teams } from '../../src/db/schema.js';
+import { auditEvents, memberships, notes, teams } from '../../src/db/schema.js';
 import { createTestApp, type TestApp } from '../helpers/app.js';
 import { expectProblem } from '../helpers/assertions.js';
 import {
@@ -402,6 +402,10 @@ describe('simultaneous requests', () => {
       () => edit(demoted, note, { title: 'x' }),
     );
     expectProblem(afterRemoval, 404, 'NOT_FOUND');
+    // Recorded like any other request from outside the team (ADR 0012).
+    const isTheirs = eq(auditEvents.actorId, demoted.id);
+    const events = await t.db.select().from(auditEvents).where(isTheirs);
+    expect(events.map((event) => event.action)).toContain('team.access');
     expect(await stored(note)).toEqual(note);
   });
 
