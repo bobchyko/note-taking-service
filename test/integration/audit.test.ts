@@ -224,6 +224,36 @@ describe('when the audit log cannot be written', () => {
   });
 });
 
+describe('when a refusal cannot be recorded', () => {
+  beforeEach(async () => {
+    await t.db.execute(sql`alter table audit_events add constraint broken check (false) not valid`);
+    return () => t.db.execute(sql`alter table audit_events drop constraint broken`);
+  });
+
+  it('fails the request instead of refusing it silently', async () => {
+    const hidden = await createNote(t.db, team, author);
+    // One request for each place that records refusals: reading, changing, and the team check.
+    for (const res of [
+      await t.as(member).get(notePath(hidden.id)),
+      await t.as(member).delete(notePath(hidden.id)),
+      await t.as(outsider).get(notesPath()),
+    ]) {
+      expectProblem(res, 500, 'INTERNAL_ERROR');
+    }
+  });
+});
+
+describe('a list event', () => {
+  it('names only the notes on the page, not the extra one read to look for a next page', async () => {
+    await createNote(t.db, team, author, { visibility: 'team' });
+    await createNote(t.db, team, author, { visibility: 'team' });
+    const res = await t.as(member).get(`${notesPath()}?limit=1`);
+    const items = res.body.items as { id: string }[];
+    expect(items).toHaveLength(1);
+    expect((await recorded()).map((event) => event.noteIds)).toEqual([[items[0]?.id]]);
+  });
+});
+
 describe('when the change to the note cannot be saved', () => {
   // A deferred trigger runs at COMMIT, after the audit event has been inserted. An event written
   // outside the transaction would already be saved by then.

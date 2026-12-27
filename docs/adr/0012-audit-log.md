@@ -39,6 +39,8 @@ Letting requests through when the log fails was the other option. It keeps the s
 
 - Logins, membership changes and team changes. Deleting a team deletes its notes without an event for each, and its log can then be read only in the database.
 - Reading the audit log itself, and refused attempts to read it by members.
+- Another team's note ID used under your own team's URL. That team has no such note, so it counts as an ID that does not exist.
+- Someone who is removed from the team while their change to the team or its members is waiting. They get a 404 without an event. The same case on a note is recorded.
 - Demo data, which is inserted directly.
 
 ## Revisit when

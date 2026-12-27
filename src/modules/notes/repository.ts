@@ -52,32 +52,20 @@ export async function insertNote(
   return row;
 }
 
-/** Loads a note the user may see. Undefined covers both "no such note" and "hidden from you". */
-export async function findVisibleNote(
+/**
+ * Loads a note of the team without checking whether the user may see it. The caller must ask
+ * `canViewNote` before returning anything, and must answer "hidden" and "missing" the same way.
+ */
+export async function findNote(
   executor: Executor,
-  key: { teamId: string; noteId: string; userId: string },
+  key: { teamId: string; noteId: string },
 ): Promise<NoteRecord | undefined> {
   const [row] = await executor
     .select(noteRecordColumns)
     .from(notes)
     .innerJoin(users, eq(users.id, notes.authorId))
-    .where(and(eq(notes.teamId, key.teamId), eq(notes.id, key.noteId), visibleTo(key.userId)));
+    .where(and(eq(notes.teamId, key.teamId), eq(notes.id, key.noteId)));
   return row;
-}
-
-/**
- * Whether the team has this note, even if the caller may not see it. Only for deciding whether a
- * refused request is worth an audit event (ADR 0012): the answer must never reach the response.
- */
-export async function noteExists(
-  executor: Executor,
-  key: { teamId: string; noteId: string },
-): Promise<boolean> {
-  const count = await executor.$count(
-    notes,
-    and(eq(notes.teamId, key.teamId), eq(notes.id, key.noteId)),
-  );
-  return count > 0;
 }
 
 /**

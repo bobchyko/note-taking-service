@@ -12,7 +12,7 @@ import {
   type AuditEvent,
   type Deny,
 } from '../../audit/log.js';
-import type { NoteAction, NoteActor, Role } from '../../authz/policy.js';
+import { canViewNote, type NoteAction, type NoteActor, type Role } from '../../authz/policy.js';
 import type { Database, Transaction } from '../../db/client.js';
 import { isForeignKeyViolation } from '../../db/errors.js';
 import { assertNoteAction, assertTeamAction } from '../../http/authorize.js';
@@ -22,11 +22,10 @@ import { problems } from '../../http/problem.js';
 import { findMembership } from '../../http/require-membership.js';
 import {
   deleteNoteRow,
-  findVisibleNote,
+  findNote,
   insertNote,
   listVisibleNotes,
   lockNote,
-  noteExists,
   updateNoteRow,
   type NoteRecord,
 } from './repository.js';
@@ -137,23 +136,19 @@ export async function getNote(
   caller: TeamCaller,
   noteId: string,
 ): Promise<NoteResponse> {
-  const record = await findVisibleNote(db, {
-    teamId: caller.teamId,
-    noteId,
-    userId: caller.user.id,
-  });
-  if (!record) {
-    // The caller gets the same 404 either way; only the audit log knows the difference. A note that
-    // is hidden from a team member is private by definition, so that is not read again: by now the
-    // author may have shared it, and this event would then become visible to admins.
-    if (await noteExists(db, { teamId: caller.teamId, noteId })) {
-      await recordAuditEvent(db, {
-        ...auditBase(caller),
-        action: 'note.view',
-        outcome: 'denied',
-        note: { id: noteId, visibility: 'private' },
-      });
-    }
+  // One query answers both questions, "does it exist?" and "may they see it?". With two, the note
+  // could be deleted or shared in between, and a refusal would go unrecorded or be recorded wrongly.
+  const record = await findNote(db, { teamId: caller.teamId, noteId });
+  if (!record) throw problems.notFound('Note');
+
+  if (!canViewNote({ userId: caller.user.id, role: caller.role }, record.note)) {
+    // The caller gets the same 404 as above; only the audit log knows the difference.
+    await recordAuditEvent(db, {
+      ...auditBase(caller),
+      action: 'note.view',
+      outcome: 'denied',
+      note: record.note,
+    });
     throw problems.notFound('Note');
   }
   // Before the note is returned, so nobody reads it without a trace.
