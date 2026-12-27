@@ -49,7 +49,7 @@ Each call needs **Try it out**, then **Execute**. Whatever is in the boxes is se
 1. `GET /api/v1/teams` shows her team. Copy its `id`: the other calls ask for it as `teamId`.
 2. `GET /api/v1/teams/{teamId}/notes` lists the notes she can see. Paste in the `teamId` and leave the rest as it is. Each note has an `id`, which other calls ask for as `noteId`.
 3. `POST /api/v1/teams/{teamId}/notes` creates one. It is private unless you send `"visibility": "team"`.
-4. `PATCH /api/v1/teams/{teamId}/notes/{noteId}` edits or shares it. Send only what you want to change: `{ "visibility": "team" }` shares it. Put the note's current `version` in `If-Match`, with the quotes: `"1"`.
+4. `PATCH /api/v1/teams/{teamId}/notes/{noteId}` edits or shares it. Use the `id` of the note you just created, because only its author can share a note. Send only what you want to change: `{ "visibility": "team" }` shares it. Put the note's current `version` in `If-Match`, with the quotes: `"1"`.
 5. Log in as Carol, who is in the other team, and list the notes of Alice's team. You get a 404.
 
 Prefer the command line? The [terminal walkthrough](#try-it-in-the-terminal) shows sharing, privacy and edit conflicts in a few commands.

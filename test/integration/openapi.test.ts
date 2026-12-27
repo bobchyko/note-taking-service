@@ -83,10 +83,10 @@ describe('OpenAPI document', () => {
     }
   });
 
-  it('gives IDs in the path no example, so that Swagger UI asks for a real one', () => {
+  it('gives path parameters no example, so that Swagger UI asks for a real value', () => {
     for (const [key, operation] of documentedOperations()) {
       for (const parameter of operation.parameters ?? []) {
-        if (parameter.in !== 'path' || !parameter.name.endsWith('Id')) continue;
+        if (parameter.in !== 'path') continue;
         expect(parameter.schema?.example, `${key} ${parameter.name}`).toBeUndefined();
       }
     }
@@ -97,6 +97,12 @@ describe('OpenAPI document', () => {
     expect(UpdateNote).toMatchObject({ example: { title: expect.any(String) as string } });
     expect(UpdateNote).not.toHaveProperty('example.visibility');
     expect(UpdateNote).not.toHaveProperty('example.body');
+  });
+
+  it('never suggests making someone an admin', () => {
+    const { AddMemberInput, ChangeRoleInput } = createOpenApiDocument().components?.schemas ?? {};
+    expect(AddMemberInput).toMatchObject({ example: { role: 'member' } });
+    expect(ChangeRoleInput).toMatchObject({ example: { role: 'member' } });
   });
 
   it('is the document served at /docs/json', async () => {

@@ -242,7 +242,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
-            "example": "Team Red"
+            "example": "My new team"
           }
         },
         "required": [
@@ -327,7 +327,11 @@
         "required": [
           "email"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "example": {
+          "email": "carol@example.com",
+          "role": "member"
+        }
       },
       "ChangeRoleInput": {
         "type": "object",
@@ -339,7 +343,10 @@
         "required": [
           "role"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "example": {
+          "role": "member"
+        }
       },
       "Note": {
         "type": "object",
@@ -2272,8 +2279,7 @@
           {
             "schema": {
               "type": "integer",
-              "minimum": 1,
-              "example": 1
+              "minimum": 1
             },
             "required": true,
             "name": "version",
@@ -2358,8 +2364,7 @@
           {
             "schema": {
               "type": "integer",
-              "minimum": 1,
-              "example": 1
+              "minimum": 1
             },
             "required": true,
             "name": "version",

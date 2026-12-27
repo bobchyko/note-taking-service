@@ -20,8 +20,9 @@ export const versionParamSchema = z
   .regex(/^[1-9]\d{0,9}$/)
   .transform(Number)
   .refine((version) => version <= 2_147_483_647)
-  // The generator would describe a string; clients should see the number that it stands for.
-  .openapi({ type: 'integer', minimum: 1, pattern: undefined, example: 1 });
+  // The generator would describe a string; clients should see the number that it stands for. No
+  // example, as for IDs: restoring whichever version was filled in could publish an old draft.
+  .openapi({ type: 'integer', minimum: 1, pattern: undefined });
 
 /** Timestamps in responses: ISO 8601 in UTC, which is how `res.json` writes a Date. */
 export const timestampSchema = z.iso.datetime().openapi({ example: '2026-01-15T09:30:00.000Z' });
