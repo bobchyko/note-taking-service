@@ -15,7 +15,7 @@
 
 Every rule is a pure function in `src/authz/policy.ts`. The full table is in [authorization.md](../authorization.md).
 
-Membership is read from the database on each request, so a removed member loses access from their next one. Changes to a note lock the note, and changes to a team or its members lock the team. Each then reads the caller's role again before checking permission, in the same transaction. So an admin cannot still change a note that was made private in between, and someone demoted while waiting for the lock is refused.
+Membership is read from the database on each request, so a removed member loses access from their next one. Changes to a note lock the note, and changes to a team or its members lock the team. Each then reads the caller's role again before checking permission, in the same transaction. So an admin cannot still change a note that was made private in between, and someone demoted while waiting for the lock is refused. For notes this narrows the gap but does not close it: see the costs below.
 
 ## Main reason
 
@@ -33,6 +33,7 @@ Letting admins read private notes was the other option. It would make recovery a
 - A 404 is less helpful than a 403 to someone who followed a real link and lacks access.
 - Deleting a team permanently deletes all its notes, including private ones the admin could never read.
 - Admins add people by email, which reveals whether an address is registered. Anyone can create a team, so any logged-in user can do this. Registration reveals the same thing when an address is taken. Invitations that people accept would close the first gap.
+- Changing a note locks the note, not the caller's membership. If they are demoted or removed after their role was read again, that one change still finishes, and their next one is refused. Locking the membership row as well would close the gap, at the price of one more lock on every change.
 - Creating a note takes no team lock, so someone removed at that very moment can still add one last note. It stays in the team like any other leaver's note.
 - After an author leaves, nobody can change the visibility of their team notes. Admins can still edit or delete them.
 

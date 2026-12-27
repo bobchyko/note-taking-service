@@ -2,14 +2,14 @@
 
 The requirement left most choices open. These are the six we had to make, plus one that deserves its own explanation. Each links to a fuller record with the costs and when to revisit.
 
-| Choice    | We chose                                                           | Main reason                                            | Runner-up                      | Close? |
-| --------- | ------------------------------------------------------------------ | ------------------------------------------------------ | ------------------------------ | ------ |
-| Language  | [TypeScript on Node 24](adr/0002-language-typescript.md)           | We know it best                                        | Go                             | No     |
-| Framework | [Express 5 with Zod](adr/0003-framework-express.md)                | Almost any reviewer can read it                        | Fastify                        | Yes    |
-| Storage   | [Postgres with Drizzle](adr/0004-storage-postgres.md)              | Closest to how a multi-team service really runs        | SQLite                         | Yes    |
-| Schema    | [Five tables, one visibility flag](adr/0005-schema-and-sharing.md) | One rule decides who sees a note                       | A grants table                 | Yes    |
-| Endpoints | [REST, nested under the team](adr/0006-api-endpoints.md)           | The team check is hard to forget                       | Flat `/notes` routes           | No     |
-| Scope     | [Capture, share, and make both trustworthy](adr/0007-scope.md)     | A small service whose privacy holds beats a larger one | Version history from the start | Yes    |
+| Choice    | We chose                                                       | Main reason                                            | Runner-up                      | Close? |
+| --------- | -------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------ | ------ |
+| Language  | [TypeScript on Node 24](adr/0002-language-typescript.md)       | We know it best                                        | Go                             | No     |
+| Framework | [Express 5 with Zod](adr/0003-framework-express.md)            | Almost any reviewer can read it                        | Fastify                        | Yes    |
+| Storage   | [Postgres with Drizzle](adr/0004-storage-postgres.md)          | Closest to how a multi-team service really runs        | SQLite                         | Yes    |
+| Schema    | [One visibility flag per note](adr/0005-schema-and-sharing.md) | One rule decides who sees a note                       | A grants table                 | Yes    |
+| Endpoints | [REST, nested under the team](adr/0006-api-endpoints.md)       | The team check is hard to forget                       | Flat `/notes` routes           | No     |
+| Scope     | [Capture, share, and make both trustworthy](adr/0007-scope.md) | A small service whose privacy holds beats a larger one | Version history from the start | Yes    |
 
 ## Login: random tokens instead of JWTs
 
@@ -42,7 +42,7 @@ Choices that were reopened, surprising or took notable effort. Nobody timed them
 
 **Took the most care while building**
 
-- **A role can be out of date by the time it is used.** The membership check runs first, but a request may then wait for a lock while someone demotes or removes the caller. Every change to a team, its members or an existing note therefore reads the role again once it holds the lock. It costs one more query per change.
+- **A role can be out of date by the time it is used.** The membership check runs first, but a request may then wait for a lock while someone demotes or removes the caller. Every change to a team, its members or an existing note therefore reads the role again once it holds the lock. It costs one more query per change. For notes a small gap remains: a change that has already passed this check still finishes ([ADR 0009](adr/0009-authorization.md)).
 - **Proving the races.** Tests hold a lock until Postgres reports that the other requests are waiting for it, then let go. The first version for teams was unreliable, because Postgres caches its activity view within a transaction; it now polls from a separate connection. With the team lock taken out, four of the five team race tests failed, as they should. The fifth, adding one person twice, is protected by the primary key.
 - **Checking that the isolation tests can fail.** We put ten deliberate bugs into a copy of the code, such as a list that ignores visibility. Each was caught by at least one test. Only one test noticed a missing team filter when reading or changing a single note: it uses someone who belongs to both teams.
 
