@@ -23,7 +23,7 @@ The riskiest parts are SQL filters, constraints, locks and transactions. A fake 
 ## Cost we accept
 
 - `npm test` needs Docker running, and waits for a container to start.
-- A line coverage number is a weak signal. It shows that code ran, not that the right thing was checked. The check that every team route is in the isolation suite is worth more, and we would keep only that one.
+- A line coverage number is a weak signal. It shows that code ran, not that the right thing was checked. We keep the rule because it is the only automatic check across the whole codebase, and it catches new code that has no tests at all. The check that every team route is in the isolation suite says more, but only about access to those routes. Mutation testing, which changes the code and expects a test to fail, would be the next step.
 
 ## Revisit when
 

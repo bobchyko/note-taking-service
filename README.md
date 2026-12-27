@@ -232,6 +232,7 @@ Two more choices were questioned and settled before we built anything: [random t
 - [Sharing with one person or another team](docs/future-sharing-grants.md).
 - A view of all my notes across teams.
 - Membership and role changes in the audit log, which today covers only notes and refused requests from outside the team, and a limit on how long its entries are kept.
+- Mutation testing, starting with the permission rules. It makes small changes to the code and checks that a test fails. Our 90% coverage rule shows only that code ran, not that the result was checked.
 
 **Change**
 
@@ -243,5 +244,4 @@ Two more choices were questioned and settled before we built anything: [random t
 **Stop**
 
 - Writing an audit entry for every read, unless a customer needs it. It adds a write to each read, and a note cannot be read if its entry cannot be saved.
-- Requiring a coverage percentage in CI. It shows that code ran, not that it was checked. A test already fails if a team route is missing from the isolation tests, and that tells us more.
 - Maintaining the [permission table](docs/authorization.md) by hand. We would generate it from the policy code.
