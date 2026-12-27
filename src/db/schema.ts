@@ -16,6 +16,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
+import type { AuditAction, AuditOutcome, NoteField } from '../audit/log.js';
 import type { Role, Visibility } from '../authz/policy.js';
 
 /**
@@ -131,5 +132,57 @@ export const notes = pgTable(
     ),
     check('notes_visibility_valid', sql`${table.visibility} in ('private', 'team')`),
     check('notes_version_positive', sql`${table.version} >= 1`),
+  ],
+);
+
+/**
+ * Who did what to which note, or tried to (ADR 0012). Rows are only ever added: a trigger from
+ * migration 0002 rejects UPDATE, DELETE and TRUNCATE. Drizzle cannot describe triggers, so this
+ * file does not show it.
+ *
+ * Never add a column for titles, bodies, search text or tokens. This table outlives the notes, so
+ * such a copy would survive the deletion of the original.
+ */
+export const auditEvents = pgTable(
+  'audit_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    // No foreign keys on the IDs below. A cascade would erase the history together with the note or
+    // team, and any other rule would stop those from being deleted.
+    teamId: uuid('team_id').notNull(),
+    actorId: uuid('actor_id').notNull(),
+    /** Not limited by a constraint, so that a new kind of event needs no migration. */
+    action: text('action').$type<AuditAction>().notNull(),
+    outcome: text('outcome').$type<AuditOutcome>().notNull(),
+    /** Null for events that are not about one note, such as a list. */
+    noteId: uuid('note_id'),
+    /** For lists: the returned notes that were shared with the team. Private ones are left out. */
+    noteIds: uuid('note_ids').array(),
+    /** Who could see the note at the time. Decides whether team admins may see this event. */
+    noteVisibility: text('note_visibility').$type<Visibility>(),
+    /** For edits: the names of the fields, never their values. */
+    changedFields: text('changed_fields').array().$type<NoteField[]>(),
+    /**
+     * `clock_timestamp()` is the time of the insert. `now()` would be the start of the transaction,
+     * and an edit that waited for a lock would then seem older than the edit it waited for.
+     */
+    createdAt: timestamptz('created_at')
+      .notNull()
+      .default(sql`clock_timestamp()`),
+  },
+  (table) => [
+    // Same form as notes_team_created_idx, for the same kind of paged query.
+    index('audit_events_team_created_idx').on(
+      table.teamId,
+      table.createdAt.desc().nullsFirst(),
+      table.id.desc().nullsFirst(),
+    ),
+    check('audit_events_outcome_valid', sql`${table.outcome} in ('allowed', 'denied')`),
+    check('audit_events_visibility_valid', sql`${table.noteVisibility} in ('private', 'team')`),
+    // An event about a note without a visibility could not be filtered safely, so it cannot exist.
+    check(
+      'audit_events_note_has_visibility',
+      sql`(${table.noteId} is null) = (${table.noteVisibility} is null)`,
+    ),
   ],
 );

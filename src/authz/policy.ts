@@ -25,6 +25,7 @@ export const TEAM_ACTIONS = [
   'member:change-role',
   'note:list',
   'note:create',
+  'audit:list',
 ] as const;
 export type TeamAction = (typeof TEAM_ACTIONS)[number];
 

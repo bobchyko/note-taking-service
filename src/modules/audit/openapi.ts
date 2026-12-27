@@ -1,0 +1,31 @@
+/** OpenAPI description of the audit endpoint. Called from src/openapi-document.ts. */
+import {
+  API_PREFIX,
+  bearerSecurity,
+  jsonResponse,
+  problemResponses,
+  type RegisterPaths,
+} from '../../http/openapi.js';
+import { uuidSchema } from '../../http/schemas.js';
+import { z } from '../../http/zod.js';
+import { auditEventListSchema, listAuditEventsQuerySchema } from './schemas.js';
+
+/** Registers the audit path. */
+export const registerAuditPaths: RegisterPaths = (registry) => {
+  registry.registerPath({
+    tags: ['Audit'],
+    security: bearerSecurity,
+    method: 'get',
+    path: `${API_PREFIX}/teams/{teamId}/audit-events`,
+    summary: "List a team's audit log",
+    description:
+      'Admins only. Shows who viewed, created, changed, shared, un-shared or deleted notes, and ' +
+      'who was refused, newest first. What happened to a note while it was private is never ' +
+      'included.',
+    request: { params: z.object({ teamId: uuidSchema }), query: listAuditEventsQuerySchema },
+    responses: {
+      200: jsonResponse('One page of events', auditEventListSchema),
+      ...problemResponses(400, 401, 403, 404),
+    },
+  });
+};

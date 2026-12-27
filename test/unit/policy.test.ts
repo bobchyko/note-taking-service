@@ -31,6 +31,7 @@ describe('team actions', () => {
     ['member:change-role', true, false],
     ['note:list', true, true],
     ['note:create', true, true],
+    ['audit:list', true, false],
   ];
 
   it.each(table)('%s: admin %s, member %s', (action, admin, member) => {
