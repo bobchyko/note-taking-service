@@ -165,9 +165,10 @@ export async function getNote(
 /**
  * Locks a note and checks that the caller may do all of `actions` to it. Every write starts here.
  *
- * With the row locked, the facts behind the decision cannot change before the write. Otherwise an
- * author could make a note private just after an admin passed the check, and the admin would still
- * edit it.
+ * With the row locked, the note's author and visibility cannot change before the write. Otherwise
+ * an author could make a note private just after an admin passed the check, and the admin would
+ * still edit it. The caller's membership is not locked: if they are demoted after the check below,
+ * this one change still finishes (ADR 0009).
  *
  * A refusal is passed to `deny`, because an event written here would be rolled back with the rest
  * of the transaction. `describe` says what the caller was trying to do, for that event.

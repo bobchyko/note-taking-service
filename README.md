@@ -4,9 +4,9 @@ A REST API where several small teams write notes and share them within their tea
 
 Every time someone views, changes, shares or deletes a note, or is refused, it is recorded in an append-only log. Team admins can read it at `GET /api/v1/teams/{teamId}/audit-events`, without learning about anyone's private notes ([ADR 0012](docs/adr/0012-audit-log.md)).
 
-Every edit keeps the earlier version, and the author or a team admin can restore one. Sharing a note never reveals what it said while it was private ([ADR 0013](docs/adr/0013-version-history.md)).
+Every edit keeps the earlier version, and the author or a team admin can restore one. Sharing a note does not reveal its earlier private drafts ([ADR 0013](docs/adr/0013-version-history.md)).
 
-It is built with TypeScript, Express and Postgres.
+It is built with TypeScript, Express and Postgres, with assistance from Claude (Opus 5.6, Fable 5.2 and Haiku 5.5).
 
 > **Cautious about running a stranger's code? Good.** [Before you run this](docs/reviewer-safety.md) lists what this repository runs, how to check it on GitHub first, and the safest way to try it.
 
@@ -193,6 +193,8 @@ npm test
 
 The tests start their own throwaway Postgres, so the service does not have to be running and its data is not touched. For the tests that need no Docker, run `npx vitest run --project unit`.
 
+**Rather not run them yourself?** They run on GitHub for every pull request and every change to `main`. Open the [CI workflow](https://github.com/bobchyko/note-taking-service/actions/workflows/ci.yml) in the Actions tab to see the results. To start a new run, click **Run workflow** there, which needs write access to the repository.
+
 The most important tests check that nobody sees what they should not: each kind of user is tried against every team route, and a new team route that is left out fails the tests. [ADR 0011](docs/adr/0011-testing.md) explains the approach.
 
 ## Documentation
@@ -211,9 +213,14 @@ The most important tests check that nobody sees what they should not: each kind 
 
 **How sharing works** ([ADR 0005](docs/adr/0005-schema-and-sharing.md)). A note is private or shared with its whole team. One rule then decides who sees it, so we can test every combination. We gave up sharing with one person or with another team, and wrote down [how we would add it](docs/future-sharing-grants.md).
 
-**Who can do what, and what outsiders learn** ([ADR 0009](docs/adr/0009-authorization.md)). Private means private from admins too. People outside a team always get a 404, because a 403 would confirm that something exists. Most of the care went into requests that arrive together: every change to a team, its members or an existing note takes a lock and then checks the caller's role again, so someone demoted or removed a moment earlier cannot still make it. We gave up letting admins recover private notes, and some helpful error messages.
+**Who can do what, and what outsiders learn** ([ADR 0009](docs/adr/0009-authorization.md)). Private means private from admins too. People outside a team always get a 404, because a 403 would confirm that something exists. Two parts took the most care:
 
-**Postgres instead of SQLite** ([ADR 0004](docs/adr/0004-storage-postgres.md)). This was close. Postgres is nearer to how a service for several teams really runs, with many people writing at once and more than one app server. Its row locks are also what make the rule above hold. We gave up running and testing without Docker.
+- **Requests that arrive together.** Every change to a team, its members or an existing note takes a lock and then checks the caller's role again. Someone who lost the right while they waited is refused. A note edit that has already passed that check still finishes, but the next one is refused.
+- **Features that could leak private notes.** [Version history](docs/adr/0013-version-history.md) never shows the team a note's earlier private drafts, unless the author restores one. The [audit log](docs/adr/0012-audit-log.md) never shows an admin what happened to a note while it was private.
+
+We gave up letting admins recover private notes, and some helpful error messages.
+
+**Postgres instead of SQLite** ([ADR 0004](docs/adr/0004-storage-postgres.md)). This was close. Postgres is nearer to how a service for several teams really runs, with many people writing at once and more than one app server. It can also enforce team isolation itself later, through row-level security. We gave up running and testing without Docker.
 
 Two more choices were questioned and settled before we built anything: [random tokens instead of JWTs](docs/adr/0008-authentication.md), and [Express instead of Fastify](docs/adr/0003-framework-express.md).
 
@@ -224,15 +231,17 @@ Two more choices were questioned and settled before we built anything: [random t
 - Password reset, first, which needs a way to send email.
 - [Sharing with one person or another team](docs/future-sharing-grants.md).
 - A view of all my notes across teams.
+- Membership and role changes in the audit log, which today covers only notes and refused requests from outside the team, and a limit on how long its entries are kept.
 
 **Change**
 
 - Let Postgres enforce team isolation as well, through row-level security. A query that forgot its team filter would then return nothing.
 - Replace adding people by email with invitations they accept. Today an admin finds out whether an address is registered.
 - Give team deletion a grace period. Today it is immediate and permanent.
-- Rank search results. Today search finds plain text and sorts by date.
+- Give search an index and rank its results. Today it scans the team's notes for plain text and sorts by date.
 
 **Stop**
 
+- Writing an audit entry for every read, unless a customer needs it. It adds a write to each read, and a note cannot be read if its entry cannot be saved.
 - Requiring a coverage percentage in CI. It shows that code ran, not that it was checked. A test already fails if a team route is missing from the isolation tests, and that tells us more.
 - Maintaining the [permission table](docs/authorization.md) by hand. We would generate it from the policy code.

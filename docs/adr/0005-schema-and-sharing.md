@@ -1,4 +1,4 @@
-# ADR 0005: Five tables, and a visibility flag for sharing
+# ADR 0005: A visibility flag for sharing
 
 **Status:** accepted. **Close call:** yes, against a grants table.
 
@@ -8,7 +8,7 @@ The requirement says the _service_ is "used and shared amongst several small tea
 
 ## Decision
 
-Five tables: `users`, `sessions`, `teams`, `memberships` and `notes`. Details are in [data-model.md](../data-model.md).
+The first version had five tables: `users`, `sessions`, `teams`, `memberships` and `notes`. Details are in [data-model.md](../data-model.md).
 
 Each note has one team, one author, and a `visibility` that is either `private` (the default) or `team`. A note is visible to a team member when:
 
