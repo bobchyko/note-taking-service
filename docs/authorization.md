@@ -44,12 +44,28 @@ For one existing note (`/teams/{teamId}/notes/{noteId}`):
 - A `PATCH` that includes `visibility` needs permission to change visibility, even if it also changes the title or body.
 - Lists and search leave out notes the caller cannot see. They do not report how many were left out.
 
+## Earlier versions of a note
+
+These are under `/teams/{teamId}/notes/{noteId}/versions`. On a **private note**, everyone but the author gets 404 for all of them. On a **team note**, it depends on what the note was at that version:
+
+| Action                                 | Outsider | Author | Member, team version | Admin, team version | Member, private version | Admin, private version |
+| -------------------------------------- | -------- | ------ | -------------------- | ------------------- | ----------------------- | ---------------------- |
+| See it in the list (`GET`)             | 404      | Yes    | Yes                  | Yes                 | Left out                | Left out               |
+| Read it (`GET /{version}`)             | 404      | Yes    | Yes                  | Yes                 | 404                     | 404                    |
+| Restore it (`POST /{version}/restore`) | 404      | Yes    | 403                  | Yes                 | 403                     | 404                    |
+
+- Sharing a note does not share its drafts. The team sees only versions from times when the note was shared ([ADR 0013](adr/0013-version-history.md)).
+- Editing something out of a shared note does not hide it from the team: the earlier shared version is still there. Delete the note to remove it for good.
+- Restoring never changes who can see the note. If the author restores a private draft while the note is shared, the team can read that text.
+- Members get 403 for restoring any version, even one that does not exist, so the answer tells them nothing.
+
 ## The audit log
 
 Every access to a note is recorded, and so are refused attempts on notes and requests from outside the team ([ADR 0012](adr/0012-audit-log.md) lists the exceptions). Team admins can read the log, but it must not become a way around private notes:
 
 - Admins see events from the time a note was shared with the team, including the moments it was shared and un-shared.
 - What happened while a note was private is stored but never shown to them, not even their own refused attempts. Only someone with direct access to the database can see it.
+- The same goes for versions from when a note was private, even if it is shared now: admins do not see the author reading one, nor anyone's refused attempt.
 - Requests by people outside the team are shown without saying which note they asked for.
 
 ## Why 404 and not 403

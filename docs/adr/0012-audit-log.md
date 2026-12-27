@@ -15,6 +15,8 @@ The table `audit_events` records who viewed, listed, created, changed, shared, u
 
 **Admins read the log** at `GET /teams/{teamId}/audit-events`, but only events that do not reveal a private note. The query filters on the visibility recorded with each event. Sharing and un-sharing a note both count as visible. Anything done while the note was private is stored but never returned, including an admin's own refused attempt. Only someone with direct access to the database can see those events.
 
+**Version history** adds three actions, for listing, viewing and restoring versions. A version from when the note was private counts as private even if the note is shared now, so admins do not see events about it ([ADR 0013](0013-version-history.md)).
+
 ## Main reason
 
 When notes are shared, "who has seen this?" is a fair question, and it cannot be answered afterwards unless it was recorded at the time.
