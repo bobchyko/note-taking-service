@@ -1,6 +1,6 @@
 /**
- * Writes the audit log: who viewed, created, changed, shared, un-shared or deleted a note, and who
- * was refused (ADR 0012). Reading it back is the job of src/modules/audit.
+ * Writes the audit log: who viewed, created, changed, shared, un-shared or deleted a note, who used
+ * its version history, and who was refused (ADR 0012). Reading it back is the job of src/modules/audit.
  *
  * Every function here throws if the event cannot be stored, and callers let that error through. The
  * request then fails, because an access that leaves no trace is worse than one that did not happen.
@@ -18,6 +18,9 @@ export const AUDIT_ACTIONS = [
   'note.share',
   'note.unshare',
   'note.delete',
+  'note.list-versions',
+  'note.view-version',
+  'note.restore-version',
   'team.access',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -29,13 +32,19 @@ export type AuditOutcome = (typeof AUDIT_OUTCOMES)[number];
 export const NOTE_FIELDS = ['title', 'body', 'visibility'] as const;
 export type NoteField = (typeof NOTE_FIELDS)[number];
 
-/** One event to record. There is deliberately no place for the content of a note. */
+/**
+ * One event to record. There is deliberately no place for the content of a note, nor for a version
+ * number: "the author restored version 2" would tell admins that a hidden version 2 exists.
+ */
 export interface AuditEvent {
   teamId: string;
   actorId: string;
   action: AuditAction;
   outcome: AuditOutcome;
-  /** The note, with its visibility at the time, which decides whether team admins see the event. */
+  /**
+   * The note, with its visibility at the time, which decides whether team admins see the event. For
+   * an event about one version, pass `versionVisibility` from src/authz/policy.ts instead.
+   */
   note?: { id: string; visibility: Visibility };
   /** For lists: the returned notes. Leave private ones out, because admins can read this. */
   noteIds?: string[];

@@ -8,7 +8,7 @@
 import express, { type Request, type RequestHandler } from 'express';
 import type { z } from 'zod';
 import { problems } from './problem.js';
-import { uuidSchema } from './schemas.js';
+import { uuidSchema, versionParamSchema } from './schemas.js';
 
 /**
  * Largest accepted body. A note may have 50,000 characters, and JSON can spend up to six bytes on
@@ -59,5 +59,14 @@ export function parseQuery<S extends z.ZodType>(req: Request, schema: S): z.outp
 export function uuidParam(req: Request, name: string): string {
   const result = uuidSchema.safeParse(req.params[name]);
   if (!result.success) throw problems.validation([{ path: name, message: 'Invalid UUID' }]);
+  return result.data;
+}
+
+/** Returns the `:version` path parameter as a number, or throws 400. */
+export function versionParam(req: Request): number {
+  const result = versionParamSchema.safeParse(req.params.version);
+  if (!result.success) {
+    throw problems.validation([{ path: 'version', message: 'Invalid version number' }]);
+  }
   return result.data;
 }

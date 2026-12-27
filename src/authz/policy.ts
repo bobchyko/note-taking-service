@@ -91,6 +91,42 @@ export function canViewNote(actor: NoteActor, note: NoteFacts): boolean {
   return note.authorId === actor.userId || note.visibility === 'team';
 }
 
+/**
+ * Who a stored version of a note is open to right now (ADR 0013): the team only if the version was
+ * shared AND the note still is. In every other case it is private to the author.
+ *
+ * - An old private version stays private when the note is shared later. Sharing publishes what the
+ *   note says now, not the drafts before it.
+ * - An old shared version becomes private when the note is un-shared, like the note itself.
+ *
+ * The audit log records this value too, so that admins see an event about a version only if they
+ * could see that version.
+ */
+export function versionVisibility(
+  note: Pick<NoteFacts, 'visibility'>,
+  version: Pick<NoteFacts, 'visibility'>,
+): Visibility {
+  return note.visibility === 'team' && version.visibility === 'team' ? 'team' : 'private';
+}
+
+/**
+ * Whether a team member can see one version of a note. Authors see all of theirs. As with notes,
+ * admins get no exception, and a hidden version must look exactly like one that does not exist.
+ *
+ * Restoring a version needs this as well as `note:edit` on the note. The list of versions expresses
+ * the same rule in SQL (`versionVisibleTo` in src/modules/notes/repository.ts); keep them in step.
+ */
+export function canViewNoteVersion(
+  actor: NoteActor,
+  note: NoteFacts,
+  version: Pick<NoteFacts, 'visibility'>,
+): boolean {
+  return canViewNote(actor, {
+    authorId: note.authorId,
+    visibility: versionVisibility(note, version),
+  });
+}
+
 /** Decides whether a team member may perform an action on a note. */
 export function decideNoteAction(
   actor: NoteActor,

@@ -10,7 +10,7 @@ import { memberships, teams } from '../db/schema.js';
 import type { AppDeps } from '../deps.js';
 import { problems } from './problem.js';
 import { getAuth } from './require-auth.js';
-import { uuidParam } from './validate.js';
+import { uuidParam, versionParam } from './validate.js';
 
 /** The team named in the URL, and the caller's place in it. */
 export interface MembershipContext {
@@ -56,9 +56,12 @@ export async function findMembership(
 export function requireMembership(deps: Pick<AppDeps, 'db'>): RequestHandler {
   return async (req, res, next) => {
     const teamId = uuidParam(req, 'teamId');
-    // Every path parameter in this API is a UUID. Checking them all here keeps the documented
-    // order: malformed IDs (400) before membership (404).
-    for (const name of Object.keys(req.params)) uuidParam(req, name);
+    // Every path parameter in this API is a UUID, except the version number of a note. Checking
+    // them all here keeps the documented order: malformed IDs (400) before membership (404).
+    for (const name of Object.keys(req.params)) {
+      if (name === 'version') versionParam(req);
+      else uuidParam(req, name);
+    }
 
     const userId = getAuth(res).user.id;
     const membership = await findMembership(deps.db, teamId, userId);

@@ -11,10 +11,11 @@ import { formatEtag } from '../../http/etag.js';
 import { API_PREFIX } from '../../http/openapi.js';
 import { getAuth, requireAuth } from '../../http/require-auth.js';
 import { getMembership, requireMembership } from '../../http/require-membership.js';
-import { jsonBody, parseBody, parseQuery, uuidParam } from '../../http/validate.js';
+import { jsonBody, parseBody, parseQuery, uuidParam, versionParam } from '../../http/validate.js';
 import {
   createNoteSchema,
   listNotesQuerySchema,
+  listNoteVersionsQuerySchema,
   updateNoteSchema,
   type NoteResponse,
 } from './schemas.js';
@@ -26,6 +27,7 @@ import {
   updateNote,
   type TeamCaller,
 } from './service.js';
+import { getNoteVersion, listNoteVersions, restoreNoteVersion } from './version-service.js';
 
 /** Collects what the two access middlewares found out about the caller. */
 function getCaller(res: Response): TeamCaller {
@@ -73,6 +75,28 @@ export function createNotesRouter(deps: AppDeps): Router {
   router.delete('/:noteId', auth, membership, async (req, res) => {
     await deleteNote(deps.db, getCaller(res), uuidParam(req, 'noteId'));
     res.status(204).end();
+  });
+
+  router.get('/:noteId/versions', auth, membership, async (req, res) => {
+    const noteId = uuidParam(req, 'noteId');
+    const query = parseQuery(req, listNoteVersionsQuerySchema);
+    res.json(await listNoteVersions(deps.db, getCaller(res), noteId, query));
+  });
+
+  // No ETag of our own here: it would look like the note's, but could not be used in If-Match.
+  router.get('/:noteId/versions/:version', auth, membership, async (req, res) => {
+    const noteId = uuidParam(req, 'noteId');
+    res.json(await getNoteVersion(deps.db, getCaller(res), noteId, versionParam(req)));
+  });
+
+  router.post('/:noteId/versions/:version/restore', auth, membership, async (req, res) => {
+    const noteId = uuidParam(req, 'noteId');
+    // Passed on unchecked, as for edits.
+    const ifMatch = req.get('If-Match');
+    sendNote(
+      res,
+      await restoreNoteVersion(deps.db, getCaller(res), noteId, versionParam(req), ifMatch),
+    );
   });
 
   return router;

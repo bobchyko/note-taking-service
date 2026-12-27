@@ -3,7 +3,8 @@
  *
  * The rules themselves are in src/authz/policy.ts. This file loads the facts they need, in an order
  * that never tells a user about a note they cannot see (ADR 0009). It also records every access and
- * every refusal in the audit log (ADR 0012).
+ * every refusal in the audit log (ADR 0012). Reading and restoring earlier versions is in
+ * version-service.ts.
  */
 import {
   NOTE_FIELDS,
@@ -45,12 +46,12 @@ export interface TeamCaller {
 }
 
 /** The part of an audit event that is the same for everything a caller does in one request. */
-function auditBase(caller: TeamCaller): Pick<AuditEvent, 'teamId' | 'actorId'> {
+export function auditBase(caller: TeamCaller): Pick<AuditEvent, 'teamId' | 'actorId'> {
   return { teamId: caller.teamId, actorId: caller.user.id };
 }
 
 /** Converts database rows to the response format. Fields are listed so new columns stay private. */
-function toResponse({ note, author }: NoteRecord): NoteResponse {
+export function toResponse({ note, author }: NoteRecord): NoteResponse {
   return {
     id: note.id,
     teamId: note.teamId,
@@ -171,7 +172,7 @@ export async function getNote(
  * A refusal is passed to `deny`, because an event written here would be rolled back with the rest
  * of the transaction. `describe` says what the caller was trying to do, for that event.
  */
-async function lockNoteFor(
+export async function lockNoteFor(
   tx: Transaction,
   caller: TeamCaller,
   noteId: string,
@@ -251,6 +252,7 @@ export async function updateNote(
       { teamId: caller.teamId, noteId },
       // Safe to compute here, because the lock keeps `note.version` current.
       { ...changes, version: note.version + 1 },
+      caller.user.id,
     );
     const wasOrIsShared = note.visibility === 'team' || updated.visibility === 'team';
     await recordAuditEvent(tx, {
@@ -265,7 +267,7 @@ export async function updateNote(
   });
 }
 
-/** Deletes a note for good. No If-Match needed: deleting does not depend on what the note says. */
+/** Deletes a note and its history for good. No If-Match needed: deleting does not depend on what the note says. */
 export async function deleteNote(db: Database, caller: TeamCaller, noteId: string): Promise<void> {
   await transactionRecordingDenials(db, async (tx, deny) => {
     const action = 'note.delete';

@@ -9,6 +9,7 @@ import { inArray, sql } from 'drizzle-orm';
 import type { Role, Visibility } from '../authz/policy.js';
 import type { AppDeps } from '../deps.js';
 import { hashPassword } from '../security/password.js';
+import { insertNoteVersions } from './note-versions.js';
 import { memberships, notes, teams, users } from './schema.js';
 
 /** Shared by all demo accounts and published in the README, hence never seeded by default. */
@@ -156,20 +157,25 @@ export async function seedDemoData({ db, logger }: Pick<AppDeps, 'db' | 'logger'
         .values(
           demo.members.map(({ email, role }) => ({ teamId: team.id, userId: userId(email), role })),
         );
-      await tx.insert(notes).values(
-        demo.notes.map(({ author, ...note }, index) => {
-          // now() is fixed for a whole transaction, so the default would give every note the same
-          // time and lists would show them in random order. Space them a minute apart instead.
-          const createdAt = new Date(now - (demo.notes.length - index) * MINUTE_MS);
-          return {
-            ...note,
-            teamId: team.id,
-            authorId: userId(author),
-            createdAt,
-            updatedAt: createdAt,
-          };
-        }),
-      );
+      const noteRows = await tx
+        .insert(notes)
+        .values(
+          demo.notes.map(({ author, ...note }, index) => {
+            // now() is fixed for a whole transaction, so the default would give every note the same
+            // time and lists would show them in random order. Space them a minute apart instead.
+            const createdAt = new Date(now - (demo.notes.length - index) * MINUTE_MS);
+            return {
+              ...note,
+              teamId: team.id,
+              authorId: userId(author),
+              createdAt,
+              updatedAt: createdAt,
+            };
+          }),
+        )
+        .returning();
+      // Written directly, not through the API, so the history needs its first version from here.
+      await insertNoteVersions(tx, noteRows);
     }
   });
 }

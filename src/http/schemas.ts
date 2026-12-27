@@ -4,6 +4,18 @@ import { z } from './zod.js';
 
 export const uuidSchema = z.uuid().openapi({ example: '3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10' });
 
+/**
+ * A note's version number in a URL. Only plain digits: z.coerce would also accept "1e0" or "0x1".
+ * The upper bound is that of a Postgres integer, which would otherwise answer with an error.
+ */
+export const versionParamSchema = z
+  .string()
+  .regex(/^[1-9]\d{0,9}$/)
+  .transform(Number)
+  .refine((version) => version <= 2_147_483_647)
+  // The generator would describe a string; clients should see the number that it stands for.
+  .openapi({ type: 'integer', minimum: 1, pattern: undefined, example: 1 });
+
 /** Timestamps in responses: ISO 8601 in UTC, which is how `res.json` writes a Date. */
 export const timestampSchema = z.iso.datetime().openapi({ example: '2026-01-15T09:30:00.000Z' });
 

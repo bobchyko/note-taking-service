@@ -1,5 +1,6 @@
 /**
- * Pagination cursors for lists sorted newest first by (created_at, id).
+ * Pagination cursors for lists sorted newest first: by (created_at, id), or by version number for
+ * the versions of one note.
  *
  * A cursor marks the last item of a page, and the next page starts strictly after it. Unlike page
  * numbers, this neither skips nor repeats items when notes are added or deleted between requests.
@@ -37,6 +38,26 @@ export function decodeCursor(value: string): Cursor {
     const json: unknown = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
     const [createdAt, id] = payloadSchema.parse(json);
     return { createdAt: new Date(createdAt), id };
+  } catch {
+    throw problems.invalidCursor();
+  }
+}
+
+/** Encodes the version number of the last item on a page of a note's versions. */
+export function encodeVersionCursor(version: number): string {
+  return Buffer.from(JSON.stringify([version])).toString('base64url');
+}
+
+/**
+ * Decodes a cursor made by {@link encodeVersionCursor}, throwing 400 INVALID_CURSOR for anything
+ * else, a cursor of another list included. As above, a forged one reveals nothing.
+ */
+export function decodeVersionCursor(value: string): number {
+  try {
+    const json: unknown = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
+    // The bounds of a Postgres integer, which would answer anything larger with an error.
+    const [version] = z.tuple([z.int().min(1).max(2_147_483_647)]).parse(json);
+    return version;
   } catch {
     throw problems.invalidCursor();
   }

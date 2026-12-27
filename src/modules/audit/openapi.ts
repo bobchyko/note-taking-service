@@ -19,9 +19,10 @@ export const registerAuditPaths: RegisterPaths = (registry) => {
     path: `${API_PREFIX}/teams/{teamId}/audit-events`,
     summary: "List a team's audit log",
     description:
-      'Admins only. Shows who viewed, created, changed, shared, un-shared or deleted notes, and ' +
-      'who was refused, newest first. What happened to a note while it was private is never ' +
-      'included.',
+      'Admins only. Shows who viewed, created, changed, shared, un-shared or deleted notes, who ' +
+      'used their version history, and who was refused, newest first. What happened to a note ' +
+      'while it was private is never included, nor is anyone reading, or trying to read or ' +
+      'restore, a version from that time.',
     request: { params: z.object({ teamId: uuidSchema }), query: listAuditEventsQuerySchema },
     responses: {
       200: jsonResponse('One page of events', auditEventListSchema),

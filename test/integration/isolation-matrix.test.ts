@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { asc, eq } from 'drizzle-orm';
 import type { Test } from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { memberships, notes, teams } from '../../src/db/schema.js';
+import { memberships, notes, noteVersions, teams } from '../../src/db/schema.js';
 import type { ProblemCode } from '../../src/http/problem.js';
 import { createTestApp, type ApiClient, type TestApp } from '../helpers/app.js';
 import { expectProblem } from '../helpers/assertions.js';
@@ -34,6 +34,8 @@ interface World {
   newcomerEmail: string;
   privateNoteId: string;
   teamNoteId: string;
+  /** A team note at version 2, whose version 1 was private. */
+  sharedNoteId: string;
 }
 
 interface MatrixRow {
@@ -180,6 +182,65 @@ const MATRIX: MatrixRow[] = [
     send: (client, w) => client.delete(`/teams/${w.teamId}/notes/${w.teamNoteId}`),
   },
   {
+    route: 'GET /teams/{teamId}/notes/{noteId}/versions',
+    what: 'list the versions of a private note',
+    expected: { member: 404, author: 200, admin: 404 },
+    send: (client, w) => client.get(`/teams/${w.teamId}/notes/${w.privateNoteId}/versions`),
+  },
+  {
+    route: 'GET /teams/{teamId}/notes/{noteId}/versions',
+    what: 'list the versions of a team note',
+    expected: { member: 200, author: 200, admin: 200 },
+    send: (client, w) => client.get(`/teams/${w.teamId}/notes/${w.teamNoteId}/versions`),
+  },
+  {
+    route: 'GET /teams/{teamId}/notes/{noteId}/versions/{version}',
+    what: 'read a version of a private note',
+    expected: { member: 404, author: 200, admin: 404 },
+    send: (client, w) => client.get(`/teams/${w.teamId}/notes/${w.privateNoteId}/versions/1`),
+  },
+  {
+    route: 'GET /teams/{teamId}/notes/{noteId}/versions/{version}',
+    what: 'read a version of a team note',
+    expected: { member: 200, author: 200, admin: 200 },
+    send: (client, w) => client.get(`/teams/${w.teamId}/notes/${w.teamNoteId}/versions/1`),
+  },
+  {
+    route: 'GET /teams/{teamId}/notes/{noteId}/versions/{version}',
+    what: 'read a version from before the note was shared',
+    // Sharing a note must not expose the drafts before it (ADR 0013).
+    expected: { member: 404, author: 200, admin: 404 },
+    send: (client, w) => client.get(`/teams/${w.teamId}/notes/${w.sharedNoteId}/versions/1`),
+  },
+  {
+    route: 'POST /teams/{teamId}/notes/{noteId}/versions/{version}/restore',
+    what: 'restore a version of a private note',
+    expected: { member: 404, author: 200, admin: 404 },
+    send: (client, w) =>
+      client
+        .post(`/teams/${w.teamId}/notes/${w.privateNoteId}/versions/1/restore`)
+        .set('If-Match', '"1"'),
+  },
+  {
+    route: 'POST /teams/{teamId}/notes/{noteId}/versions/{version}/restore',
+    what: 'restore a version of a team note',
+    expected: { member: 403, author: 200, admin: 200 },
+    send: (client, w) =>
+      client
+        .post(`/teams/${w.teamId}/notes/${w.teamNoteId}/versions/1/restore`)
+        .set('If-Match', '"1"'),
+  },
+  {
+    route: 'POST /teams/{teamId}/notes/{noteId}/versions/{version}/restore',
+    what: 'restore a version from before the note was shared',
+    // A member may not restore anything, and is told so before the version is looked up.
+    expected: { member: 403, author: 200, admin: 404 },
+    send: (client, w) =>
+      client
+        .post(`/teams/${w.teamId}/notes/${w.sharedNoteId}/versions/1/restore`)
+        .set('If-Match', '"2"'),
+  },
+  {
     route: 'GET /teams/{teamId}/audit-events',
     what: 'read the audit log',
     expected: { member: 403, author: 403, admin: 200 },
@@ -216,7 +277,7 @@ beforeAll(async () => {
 
 afterAll(() => t.close());
 
-/** Creates the team and its two notes, both written by `author`. */
+/** Creates the team and its three notes, all written by `author`. */
 async function createWorld(caller: Caller): Promise<World> {
   const team = await createTeam(t.db, {
     name: 'Team A',
@@ -225,6 +286,16 @@ async function createWorld(caller: Caller): Promise<World> {
   });
   const privateNote = await createNote(t.db, team, users.author, { visibility: 'private' });
   const teamNote = await createNote(t.db, team, users.author, { visibility: 'team' });
+  const sharedNote = await createNote(t.db, team, users.author, { visibility: 'team', version: 2 });
+  await t.db.insert(noteVersions).values({
+    noteId: sharedNote.id,
+    version: 1,
+    title: 'Draft',
+    body: 'Not shared yet',
+    visibility: 'private',
+    createdBy: users.author.id,
+    createdAt: sharedNote.createdAt,
+  });
   return {
     teamId: team.id,
     callerId: caller === 'anonymous' ? randomUUID() : users[caller].id,
@@ -232,6 +303,7 @@ async function createWorld(caller: Caller): Promise<World> {
     newcomerEmail: newcomer.email,
     privateNoteId: privateNote.id,
     teamNoteId: teamNote.id,
+    sharedNoteId: sharedNote.id,
   };
 }
 
@@ -248,6 +320,12 @@ async function readTeamData(teamId: string) {
       .where(eq(memberships.teamId, teamId))
       .orderBy(asc(memberships.userId)),
     notes: await t.db.select().from(notes).where(eq(notes.teamId, teamId)).orderBy(asc(notes.id)),
+    versions: await t.db
+      .select({ version: noteVersions })
+      .from(noteVersions)
+      .innerJoin(notes, eq(notes.id, noteVersions.noteId))
+      .where(eq(notes.teamId, teamId))
+      .orderBy(asc(noteVersions.noteId), asc(noteVersions.version)),
   };
 }
 
