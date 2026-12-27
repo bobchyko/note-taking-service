@@ -13,7 +13,7 @@ import { listApiRoutes } from '../helpers/routes.js';
 /** The parts of an OpenAPI operation these tests look at. */
 interface Operation {
   security?: Record<string, string[]>[];
-  parameters?: { name: string; in: string }[];
+  parameters?: { name: string; in: string; required?: boolean; schema?: { example?: unknown } }[];
   responses?: Record<string, unknown>;
 }
 
@@ -69,6 +69,16 @@ describe('OpenAPI document', () => {
         expect(Object.keys(operation.responses ?? {}), key).toEqual(
           expect.arrayContaining(['401', '404']),
         );
+      }
+    }
+  });
+
+  it('gives optional filters no example, because Swagger UI would send it', () => {
+    // A made-up `authorId` turned the notes list empty for anyone who tried it from the docs page.
+    for (const [key, operation] of documentedOperations()) {
+      for (const parameter of operation.parameters ?? []) {
+        if (parameter.in !== 'query' || parameter.required) continue;
+        expect(parameter.schema?.example, `${key} ${parameter.name}`).toBeUndefined();
       }
     }
   });

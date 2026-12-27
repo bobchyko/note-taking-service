@@ -49,7 +49,9 @@ export const listNotesQuerySchema = z.strictObject({
       'Text to find in the title or body, ignoring case. `%` and `_` have no special meaning.',
   }),
   visibility: visibilitySchema.optional(),
-  authorId: uuidSchema.optional(),
+  // No example: Swagger UI fills examples into the form, and a made-up author matches no notes, so
+  // anyone trying this endpoint would get a puzzling empty list.
+  authorId: uuidSchema.optional().openapi({ example: undefined }),
 });
 export type ListNotesQuery = z.output<typeof listNotesQuerySchema>;
 

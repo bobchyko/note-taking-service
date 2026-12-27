@@ -4,16 +4,70 @@ A REST API where several small teams write notes and share them within their tea
 
 It is built with TypeScript, Express and Postgres.
 
-- [What we were asked for, and what we assumed](#what-we-were-asked-for-and-what-we-assumed)
-- [Quickstart](#quickstart)
-- [Demo accounts](#demo-accounts)
-- [Try it in the browser](#try-it-in-the-browser)
-- [Try it in the terminal](#try-it-in-the-terminal)
-- [Configuration](#configuration)
-- [Testing](#testing)
-- [Documentation](#documentation)
-- [Design choices we spent the most time on](#design-choices-we-spent-the-most-time-on)
-- [What we would change, add or stop doing with more time](#what-we-would-change-add-or-stop-doing-with-more-time)
+> **Cautious about running a stranger's code? Good.** [Before you run this](docs/reviewer-safety.md) lists what this repository runs, how to check it on GitHub first, and the safest way to try it.
+
+## Start it
+
+You need [Docker](https://docs.docker.com/get-started/get-docker/), and it must be running. Nothing else.
+
+```bash
+git clone https://github.com/bobchyko/note-taking-service.git
+cd note-taking-service
+docker compose up --build --wait
+```
+
+The first run downloads images, so it can take a few minutes. It is ready when the command finishes and both containers say `Healthy`. Demo accounts and notes are already in it.
+
+## Log in
+
+1. Open <http://localhost:3000/docs>. This page lists every endpoint and lets you call them.
+2. Click `POST /api/v1/auth/login`, then **Try it out**.
+3. Replace the text in the box with this, and click **Execute**:
+
+   ```json
+   { "email": "alice@example.com", "password": "demo-password-123" }
+   ```
+
+4. Just below, under **Server response**, you should see code `200`. Copy the `token` value, without the quotes.
+5. Scroll to the top, click **Authorize**, paste the token, click **Authorize** again, then **Close**. Paste only the token: the page adds the word `Bearer` itself.
+6. Check that it worked: open `GET /api/v1/me`, click **Try it out**, then **Execute**. You should see Alice.
+
+You are now logged in as Alice for every call, until you reload the page.
+
+**To become someone else,** repeat steps 2 to 5 with another email. In step 5, click **Logout** first. That only makes the page forget the old token. Everyone has the password `demo-password-123`:
+
+| Email               | Team Red | Team Blue |
+| ------------------- | -------- | --------- |
+| `alice@example.com` | admin    |           |
+| `bob@example.com`   | member   |           |
+| `carol@example.com` |          | admin     |
+| `dave@example.com`  | member   | member    |
+
+## Things to try
+
+Each call needs **Try it out**, then **Execute**. As Alice:
+
+1. `GET /api/v1/teams` shows her team. Copy its `id`: the other calls ask for it as `teamId`.
+2. `GET /api/v1/teams/{teamId}/notes` lists the notes she can see. Replace the example `teamId` with hers, and leave the rest empty.
+3. `POST /api/v1/teams/{teamId}/notes` creates one. It is private unless you send `"visibility": "team"`.
+4. `PATCH /api/v1/teams/{teamId}/notes/{noteId}` edits or shares it. Put the note's current `version` in `If-Match`, with the quotes: `"1"`.
+5. Log in as Carol, who is in the other team, and list the notes of Alice's team. You get a 404.
+
+Prefer the command line? The [terminal walkthrough](#try-it-in-the-terminal) shows sharing, privacy and edit conflicts in a few commands.
+
+## If something goes wrong
+
+| What you see                                 | What to do                                                                                                                 |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `Cannot connect to the Docker daemon`        | Start Docker, wait until it is ready, and try again.                                                                       |
+| `port is already allocated`                  | Run `export APP_PORT=3100 DB_PORT=5433`, start it again, and use port 3100 in the links.                                   |
+| `401` with `INVALID_CREDENTIALS` on login    | Check the email and password for typos or extra spaces.                                                                    |
+| `401` with `UNAUTHENTICATED` on another call | Repeat steps 2 to 5 of [Log in](#log-in). Usually the page was reloaded, or the quotes or `Bearer` were pasted in as well. |
+| `404` on a team you know exists              | You are logged in as someone who is not in that team.                                                                      |
+| `429` on login                               | Too many failed attempts. Run `docker compose restart app` to reset the limit.                                             |
+| Anything else                                | Look at `docker compose logs app`.                                                                                         |
+
+**To stop it:** `docker compose down` keeps your data. `docker compose down -v` deletes it, so the next start has fresh demo data.
 
 ## What we were asked for, and what we assumed
 
@@ -31,54 +85,6 @@ So we made four assumptions:
 4. **"Work with" means view, edit, delete, list and search.**
 
 If we are wrong about sharing with one person or across teams, that [adds a table beside the current flag](docs/future-sharing-grants.md). If teammates should edit each other's notes, that changes one permission rule. The reasoning is in the records on [sharing](docs/adr/0005-schema-and-sharing.md), [scope](docs/adr/0007-scope.md) and [editing](docs/adr/0009-authorization.md).
-
-## Quickstart
-
-**You need Docker, and it must be running.** Nothing else is required to try the service.
-
-```bash
-docker compose up --build
-```
-
-This starts Postgres and the API, creates the tables and adds demo data. When the log says `Server listening`, open <http://localhost:3000/docs>.
-
-If port 3000 or 5432 is taken, choose others:
-
-```bash
-export APP_PORT=3100 DB_PORT=5433
-docker compose up --build
-```
-
-Set them in every terminal you use for this project, and use the new port in the links below.
-
-To stop, press Ctrl+C and run `docker compose down`. Your data is kept. `docker compose down -v` deletes it.
-
-To run the app from source instead, see [docs/development.md](docs/development.md).
-
-## Demo accounts
-
-They all use the password `demo-password-123`.
-
-| Email               | Team Red | Team Blue |
-| ------------------- | -------- | --------- |
-| `alice@example.com` | admin    |           |
-| `bob@example.com`   | member   |           |
-| `carol@example.com` |          | admin     |
-| `dave@example.com`  | member   | member    |
-
-Each team has some private and some shared notes. The accounts exist only when `SEED_DEMO_DATA=true`, which Docker Compose sets. Never turn it on in a real deployment, because the password is public.
-
-You can also create your own account with `POST /auth/register`.
-
-## Try it in the browser
-
-1. Open <http://localhost:3000/docs>.
-2. Open `POST /api/v1/auth/login`, choose "Try it out", and send a demo email and password.
-3. Copy the `token` from the response.
-4. Choose "Authorize" at the top, paste the token and confirm. Every later call is made as that user.
-5. Call `GET /api/v1/teams` to get a team ID, then try the notes endpoints with it.
-
-To become someone else, log in as them and authorize again. Reloading the page forgets the token. To edit a note, put its version in the `If-Match` field, with the quotes, such as `"1"`.
 
 ## Try it in the terminal
 
@@ -197,6 +203,7 @@ The most important tests check that nobody sees what they should not: each kind 
 - [Data model](docs/data-model.md): tables, constraints and indexes
 - [Who can do what](docs/authorization.md): the full permission table
 - [API conventions](docs/api-conventions.md): errors, paging and conflicting edits
+- [Before you run this](docs/reviewer-safety.md): what runs on your machine, and how to check it
 - [Development](docs/development.md): running from source, commands and migrations
 - [Sharing with one person or another team](docs/future-sharing-grants.md): designed, not built
 
