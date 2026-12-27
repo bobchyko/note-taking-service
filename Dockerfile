@@ -17,7 +17,8 @@ RUN npm ci --omit=dev
 
 FROM node:24-alpine
 ENV NODE_ENV=production
-# Picks up Alpine security fixes released since the Node base image was published.
+# Picks up Alpine security fixes released since the Node base image was published. Docker caches this
+# step, so rebuild with `--no-cache` to pick up newer ones.
 RUN apk upgrade --no-cache
 # The service runs with `node` alone. Removing the bundled package managers drops tools an attacker
 # could use, along with the known vulnerabilities in their own dependencies.

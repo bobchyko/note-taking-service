@@ -68,9 +68,11 @@ Do not edit a migration that has already run somewhere. Add a new one.
 [.github/workflows/security.yml](../.github/workflows/security.yml) runs on the same events and every Monday, because new vulnerabilities are published against code that has not changed:
 
 - `npm audit` fails on a high or critical vulnerability in a production dependency.
-- Trivy fails if it finds a secret in the checked-out files, or a mistake in the Dockerfile rated high or critical. It does not search Git history.
-- Trivy fails on a high or critical vulnerability in the built image if a fix exists.
-- A software bill of materials (SBOM) listing everything in the image is attached to each run, in CycloneDX format.
+- Trivy fails if it recognises a secret in the checked-out files, tests and documentation included, or a mistake in the Dockerfile rated high or critical. It does not search Git history.
+- Trivy fails on a high or critical vulnerability in the app image's Alpine or npm packages if a fix exists.
+- A software bill of materials (SBOM) listing those packages is attached to each run, in CycloneDX format.
+
+Two things are not covered: Node.js itself, which Trivy does not detect in the image, and the Postgres image. Watch the [Node.js security releases](https://nodejs.org/en/blog/vulnerability), and rebuild with `docker compose build --pull --no-cache` to pick up base image fixes.
 
 `drizzle-kit` currently brings in a moderate `esbuild` advisory. It is a development tool and is not in the image, so it does not fail the check.
 
