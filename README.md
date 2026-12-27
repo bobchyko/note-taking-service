@@ -195,7 +195,7 @@ The tests start their own throwaway Postgres, so the service does not have to be
 
 **Rather not run them yourself?** They run on GitHub for every pull request and every change to `main`. Open the [CI workflow](https://github.com/bobchyko/note-taking-service/actions/workflows/ci.yml) in the Actions tab to see the results. To start a new run, click **Run workflow** there, which needs write access to the repository.
 
-The most important tests check that nobody sees what they should not: each kind of user is tried against every team route, and a new team route that is left out fails the tests. [ADR 0011](docs/adr/0011-testing.md) explains the approach.
+The most important tests check that nobody sees what they should not. One set tries each kind of user against every team route and checks who is let in; a new team route that is left out fails the tests. Another checks that no data from other teams, and no private notes, appear in the answers. [ADR 0011](docs/adr/0011-testing.md) explains the approach.
 
 ## Documentation
 
