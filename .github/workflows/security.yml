@@ -1,0 +1,66 @@
+# Looks for known vulnerabilities, committed secrets and Dockerfile mistakes, and records what we ship.
+# Actions are pinned to full commit hashes because a tag can be moved to different code later.
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # New vulnerabilities are published against unchanged code, so also check weekly.
+  schedule:
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+      # Development tools are left out: they are not in the image.
+      - name: Check production dependencies
+        run: npm audit --package-lock-only --omit=dev --audit-level=high
+      - name: Look for secrets and Dockerfile mistakes
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scanners: secret,misconfig
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: docker build --tag note-taking-service:ci .
+      # Written before the vulnerability check, so it is available even when that check fails.
+      - name: List everything in the image (SBOM)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: note-taking-service:ci
+          format: cyclonedx
+          output: sbom.cdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: sbom.cdx.json
+          if-no-files-found: error
+      # Only vulnerabilities with a fix fail the build, since we cannot act on the others.
+      - name: Check the image for known vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: note-taking-service:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: 'true'
+          exit-code: '1'
