@@ -266,7 +266,7 @@ describe('rate limiting', () => {
 });
 
 describe('logs', () => {
-  it('never contain a password, a token or their hashes', async () => {
+  it('never contain a password, a token, their hashes or search text', async () => {
     let output = '';
     const logger = createLogger('trace', {
       write: (line: string) => {
@@ -282,10 +282,14 @@ describe('logs', () => {
     const res = await request(app).post('/api/v1/auth/login').send(credentials);
     const token = res.body.token as string;
     await request(app).get('/api/v1/me').set('Authorization', `Bearer ${token}`);
+    // Logging happens for every route alike, so any path will do to carry a query string.
+    await request(app).get('/api/v1/teams?q=private-search-text');
 
     // Guards against passing only because nothing was logged.
     expect(output).toContain('/api/v1/me');
-    for (const secret of [credentials.password, token, hashToken(token), 'scrypt$']) {
+    expect(output).toContain('/api/v1/teams');
+    const secrets = [credentials.password, token, hashToken(token), 'scrypt$'];
+    for (const secret of [...secrets, 'private-search-text']) {
       expect(output).not.toContain(secret);
     }
   });

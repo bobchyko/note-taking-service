@@ -50,7 +50,7 @@ Choices that were reopened, surprising or took notable effort. Nobody timed them
 - **The visibility rule is written twice**, in code for changes and in SQL for reading, lists and search. Filtering in SQL keeps hidden notes from affecting pages and cursors. Comments on both sides say to keep them in step.
 - **Demo data is all or nothing.** Filling in only what is missing would bring back notes that a reviewer had deleted, on every restart.
 - **Logging in deletes that person's expired sessions**, so the table does not need a scheduled cleanup.
-- **Successful logins do not count towards the rate limit**, so an office behind one address can log in. After too many failures, even the right password has to wait.
+- **Finished successful logins do not count towards the rate limit**, so an office behind one address can log in. After too many failures, even the right password has to wait.
 
 **Found when putting the parts together**
 

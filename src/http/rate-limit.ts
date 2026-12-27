@@ -11,8 +11,10 @@ import { problems } from './problem.js';
  * Creates a limiter with its own counters, per client IP. Call it once per endpoint while building
  * the router, and put it before {@link jsonBody}.
  *
- * With `onlyFailures`, successful requests are not counted, so an office behind one IP address can
- * log in freely while repeated wrong passwords are still stopped.
+ * With `onlyFailures`, successful requests stop counting once they finish, so an office behind one IP
+ * address can log in freely while repeated wrong passwords are still stopped. The library counts
+ * each request on arrival and subtracts it afterwards, so requests still in progress do count. The
+ * limit therefore also caps simultaneous logins, and with them simultaneous hashing.
  *
  * Counters live in this process's memory. Running several instances would multiply the limit, and
  * would call for a shared store.

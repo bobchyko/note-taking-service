@@ -125,6 +125,17 @@ describe('PATCH /teams/:teamId/members/:userId', () => {
     }
   });
 
+  it('changes the role in this team only, for someone who is in two teams', async () => {
+    // Anyone can create a team and add a registered user to it. If the update were not limited to
+    // the team in the URL, that would be enough to make someone an admin of a team you do not run.
+    const { admin, member, team, path } = await setup();
+    const otherTeam = await createTeam(t.db, { members: [member] });
+    const promoted = await t.as(admin).patch(`${path}/${member.id}`, { role: 'admin' });
+    expect(promoted.status).toBe(200);
+    expect(await roleOf(team, member)).toBe('admin');
+    expect(await roleOf(otherTeam, member)).toBe('member');
+  });
+
   it('forbids a plain member, including promoting themselves', async () => {
     const { admin, member, team, path } = await setup();
     const promoteSelf = await t.as(member).patch(`${path}/${member.id}`, { role: 'admin' });
@@ -177,6 +188,14 @@ describe('DELETE /teams/:teamId/members/:userId', () => {
     // The same login token as before: access depends on the membership, not on the session.
     expectProblem(await t.as(member).get(path), 404, 'NOT_FOUND');
     expectProblem(await t.as(member).get(`/teams/${team.id}`), 404, 'NOT_FOUND');
+  });
+
+  it('removes someone who is in two teams from this team only', async () => {
+    const { admin, member, team, path } = await setup();
+    const otherTeam = await createTeam(t.db, { members: [member] });
+    expect((await t.as(admin).delete(`${path}/${member.id}`)).status).toBe(204);
+    expect(await roleOf(team, member)).toBeUndefined();
+    expect(await roleOf(otherTeam, member)).toBe('member');
   });
 
   it('lets a plain member leave, but not remove anyone else', async () => {
