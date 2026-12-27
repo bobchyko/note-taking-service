@@ -28,6 +28,7 @@ Logging in returns a random token. The database keeps a hash of it, and logging 
 - [ADR 0009](adr/0009-authorization.md): who can do what, and why outsiders always get a 404.
 - [ADR 0010](adr/0010-concurrent-edits.md): stale edits are rejected, not merged or overwritten.
 - [ADR 0011](adr/0011-testing.md): tests run against a real Postgres.
+- [ADR 0012](adr/0012-audit-log.md): every note access is recorded, and a request that cannot be recorded fails.
 
 ## Build log
 

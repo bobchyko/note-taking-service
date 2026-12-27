@@ -485,6 +485,116 @@
         },
         "additionalProperties": false,
         "minProperties": 1
+      },
+      "AuditEventList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEvent"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass as `cursor` to get the next page; null on the last page."
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "AuditEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10",
+            "description": "The user who made the request."
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "note.view",
+              "note.list",
+              "note.create",
+              "note.update",
+              "note.share",
+              "note.unshare",
+              "note.delete",
+              "team.access"
+            ],
+            "description": "`team.access` is a request to any URL of the team by someone outside it."
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "allowed",
+              "denied"
+            ]
+          },
+          "noteId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10",
+            "description": "Null for `note.list` and `team.access`. The note may be deleted by now."
+          },
+          "noteIds": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+            },
+            "description": "For `note.list`: the notes returned that were shared with the team. Private notes are left out without saying so. Null for other actions."
+          },
+          "changedFields": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "title",
+                "body",
+                "visibility"
+              ]
+            },
+            "description": "For `note.update`, `note.share` and `note.unshare`: the fields whose value changed, or would have if the request had been allowed. Null for other actions."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T09:30:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "actorId",
+          "action",
+          "outcome",
+          "noteId",
+          "noteIds",
+          "changedFields",
+          "createdAt"
+        ]
       }
     },
     "parameters": {}
@@ -1901,6 +2011,107 @@
         "responses": {
           "204": {
             "description": "Deleted"
+          },
+          "400": {
+            "description": "The request is not valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You can see this resource but may not do this",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not visible to you",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{teamId}/audit-events": {
+      "get": {
+        "tags": [
+          "Audit"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List a team's audit log",
+        "description": "Admins only. Shows who viewed, created, changed, shared, un-shared or deleted notes, and who was refused, newest first. What happened to a note while it was private is never included.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+            },
+            "required": true,
+            "name": "teamId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "description": "Largest number of events to return."
+            },
+            "required": false,
+            "description": "Largest number of events to return.",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "`nextCursor` from the previous page."
+            },
+            "required": false,
+            "description": "`nextCursor` from the previous page.",
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditEventList"
+                }
+              }
+            }
           },
           "400": {
             "description": "The request is not valid",

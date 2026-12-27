@@ -13,6 +13,7 @@ import type { AppDeps } from './deps.js';
 import { createErrorHandler, notFoundHandler } from './http/error-handler.js';
 import { createHealthHandler } from './http/health.js';
 import { API_PREFIX } from './http/openapi.js';
+import { createAuditRouter } from './modules/audit/routes.js';
 import { createAuthRouter } from './modules/auth/routes.js';
 import { createMembersRouter } from './modules/members/routes.js';
 import { createNotesRouter } from './modules/notes/routes.js';
@@ -29,9 +30,10 @@ export function createApiMounts(deps: AppDeps): { path: string; router: Router }
     // Contains /auth/* and /me.
     { path: API_PREFIX, router: createAuthRouter(deps) },
     { path: `${API_PREFIX}/teams`, router: createTeamsRouter(deps) },
-    // Nested under the team, so a request cannot reach members or notes without naming one.
+    // Nested under the team, so a request cannot reach any of these without naming one.
     { path: `${API_PREFIX}/teams/:teamId/members`, router: createMembersRouter(deps) },
     { path: `${API_PREFIX}/teams/:teamId/notes`, router: createNotesRouter(deps) },
+    { path: `${API_PREFIX}/teams/:teamId/audit-events`, router: createAuditRouter(deps) },
   ];
 }
 

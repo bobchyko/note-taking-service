@@ -5,6 +5,7 @@
 import { OpenApiGeneratorV31, OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import { registerHealthPaths } from './http/health.js';
 import { BEARER_SCHEME } from './http/openapi.js';
+import { registerAuditPaths } from './modules/audit/openapi.js';
 import { registerAuthPaths } from './modules/auth/openapi.js';
 import { registerMembersPaths } from './modules/members/openapi.js';
 import { registerNotesPaths } from './modules/notes/openapi.js';
@@ -22,6 +23,7 @@ export function createOpenApiDocument() {
   registerTeamsPaths(registry);
   registerMembersPaths(registry);
   registerNotesPaths(registry);
+  registerAuditPaths(registry);
   registerHealthPaths(registry);
 
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({

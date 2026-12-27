@@ -66,6 +66,21 @@ export async function findVisibleNote(
 }
 
 /**
+ * Whether the team has this note, even if the caller may not see it. Only for deciding whether a
+ * refused request is worth an audit event (ADR 0012): the answer must never reach the response.
+ */
+export async function noteExists(
+  executor: Executor,
+  key: { teamId: string; noteId: string },
+): Promise<boolean> {
+  const count = await executor.$count(
+    notes,
+    and(eq(notes.teamId, key.teamId), eq(notes.id, key.noteId)),
+  );
+  return count > 0;
+}
+
+/**
  * Loads a note and locks it until the transaction ends. If another transaction holds the lock, this
  * waits and then returns the note as that transaction left it.
  *

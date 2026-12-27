@@ -3,6 +3,7 @@
  */
 import { and, eq } from 'drizzle-orm';
 import type { RequestHandler, Response } from 'express';
+import { recordAuditEvent } from '../audit/log.js';
 import type { Role } from '../authz/policy.js';
 import type { Executor } from '../db/client.js';
 import { memberships, teams } from '../db/schema.js';
@@ -59,10 +60,23 @@ export function requireMembership(deps: Pick<AppDeps, 'db'>): RequestHandler {
     // order: malformed IDs (400) before membership (404).
     for (const name of Object.keys(req.params)) uuidParam(req, name);
 
-    const membership = await findMembership(deps.db, teamId, getAuth(res).user.id);
+    const userId = getAuth(res).user.id;
+    const membership = await findMembership(deps.db, teamId, userId);
     // The same answer whether the team is missing or just not theirs, so outsiders cannot probe
     // which teams exist.
-    if (!membership) throw problems.notFound('Team');
+    if (!membership) {
+      // Only attempts on a real team are recorded (ADR 0012). The event does not name the note in
+      // the URL, if any: it is not looked up for outsiders, so nobody knows whether it exists.
+      if ((await deps.db.$count(teams, eq(teams.id, teamId))) > 0) {
+        await recordAuditEvent(deps.db, {
+          teamId,
+          actorId: userId,
+          action: 'team.access',
+          outcome: 'denied',
+        });
+      }
+      throw problems.notFound('Team');
+    }
 
     res.locals.membership = membership;
     next();

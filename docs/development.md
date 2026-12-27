@@ -50,6 +50,8 @@ The integration project starts a throwaway Postgres container and removes it aft
 2. Run `npm run db:generate` and read the SQL it writes to `drizzle/`.
 3. Commit both. The migration runs the next time the app starts.
 
+For SQL that Drizzle cannot describe, such as a trigger, create an empty migration with `npm run db:generate -- --custom --name <name>` and write it by hand.
+
 Do not edit a migration that has already run somewhere. Add a new one.
 
 ## Adding an endpoint

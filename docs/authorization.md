@@ -20,6 +20,7 @@ An outsider is anyone who is not in the team, including members of other teams.
 | Change a role       | `PATCH /teams/{teamId}/members/{userId}`  | 404      | 403    | Yes*  |
 | Remove someone else | `DELETE /teams/{teamId}/members/{userId}` | 404      | 403    | Yes   |
 | Leave               | `DELETE /teams/{teamId}/members/{userId}` | 404      | Yes    | Yes*  |
+| Read the audit log  | `GET /teams/{teamId}/audit-events`        | 404      | 403    | Yes   |
 
 \* Refused with 409 `LAST_ADMIN` when it would leave the team without an admin.
 
@@ -42,6 +43,14 @@ For one existing note (`/teams/{teamId}/notes/{noteId}`):
 
 - A `PATCH` that includes `visibility` needs permission to change visibility, even if it also changes the title or body.
 - Lists and search leave out notes the caller cannot see. They do not report how many were left out.
+
+## The audit log
+
+Every access to a note is recorded, and so is every refusal ([ADR 0012](adr/0012-audit-log.md)). Team admins can read the log, but it must not become a way around private notes:
+
+- Admins see events from the time a note was shared with the team, including the moments it was shared and un-shared.
+- What happened while a note was private is stored but never shown to them, not even their own refused attempts. Only someone with direct access to the database can see it.
+- Requests by people outside the team are shown without saying which note they asked for.
 
 ## Why 404 and not 403
 
