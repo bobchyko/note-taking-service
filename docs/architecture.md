@@ -4,7 +4,7 @@ The whole service on one page, with three pictures. For the reasons behind it, r
 
 ## The system
 
-One Node process and one Postgres database. There is no cache, queue or other service. Every request for a team's data passes the same three checks before it reaches a note.
+One Node process and one Postgres database. There is no cache, queue or other service. Every request for a team's data passes the same three checks before it can read or change anything.
 
 ```mermaid
 flowchart LR
@@ -29,7 +29,7 @@ flowchart LR
   modules --> audit
 ```
 
-The checks read the database too: sessions for the first, and the caller's role for the second. Requests that are not about a particular team, such as logging in, skip the ones that do not apply.
+The checks read the database too: sessions for the first, and the caller's role for the second. For an existing note, the third needs to know who wrote it and whether it is shared, so the note is loaded first. Requests that are not about a particular team, such as logging in, skip the ones that do not apply.
 
 ## Who can open or edit a note
 
@@ -117,8 +117,8 @@ Step by step, with what can go wrong:
 2. **`requireAuth`** hashes the bearer token and looks up a live session. None: 401.
 3. **`requireMembership`** rejects malformed IDs with 400, then loads the caller's role in the team. Not a member: 404.
 4. **The body** is parsed and validated only now, so outsiders learn nothing from validation errors. Invalid: 400.
-5. **The service** opens a transaction and locks the note. It asks the policy (404 or 403), then compares the version (428 or 412).
-6. **The repository** writes the change and the new version, an audit event is added, and the transaction commits. A refusal in step 5 is recorded after the rollback.
+5. **The service** opens a transaction, locks the note and reads the caller's role again. It asks the policy (404 or 403), then compares the version (428 or 412).
+6. **The repository** writes the change and the new version, an audit event is added, and the transaction commits. If the policy refuses in step 5, that is recorded after the rollback. A version conflict is not recorded.
 7. The response carries the note and its new `ETag`.
 
 Any code can throw a `ProblemError`. One error handler turns it into the response, so handlers need no `try`/`catch`. Unexpected errors are logged, and the client sees only a generic 500.
