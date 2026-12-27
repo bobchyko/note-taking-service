@@ -484,7 +484,10 @@
           }
         },
         "additionalProperties": false,
-        "minProperties": 1
+        "minProperties": 1,
+        "example": {
+          "title": "Sprint retro, updated"
+        }
       },
       "NoteVersionList": {
         "type": "object",
@@ -1019,8 +1022,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1085,8 +1087,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1181,8 +1182,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1252,8 +1252,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1318,8 +1317,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1426,8 +1424,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1436,8 +1433,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "userId",
@@ -1542,8 +1538,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1552,8 +1547,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "userId",
@@ -1633,8 +1627,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1734,8 +1727,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1854,8 +1846,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1864,8 +1855,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "noteId",
@@ -1942,8 +1932,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1952,8 +1941,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "noteId",
@@ -2088,8 +2076,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -2098,8 +2085,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "noteId",
@@ -2169,8 +2155,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -2179,8 +2164,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "noteId",
@@ -2270,8 +2254,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -2280,8 +2263,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "noteId",
@@ -2358,8 +2340,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -2368,8 +2349,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "noteId",
@@ -2496,8 +2476,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",

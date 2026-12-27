@@ -26,19 +26,14 @@ The first run downloads images, so it can take a few minutes. It is ready when t
 
 1. Open <http://localhost:3000/docs>. This page lists every endpoint and lets you call them.
 2. Click `POST /api/v1/auth/login`, then **Try it out**.
-3. Replace the text in the box with this, and click **Execute**:
-
-   ```json
-   { "email": "alice@example.com", "password": "demo-password-123" }
-   ```
-
+3. The box already contains Alice's email and password. Click **Execute**.
 4. Just below, under **Server response**, you should see code `200`. Copy the `token` value, without the quotes.
 5. Scroll to the top, click **Authorize**, paste the token, click **Authorize** again, then **Close**. Paste only the token: the page adds the word `Bearer` itself.
 6. Check that it worked: open `GET /api/v1/me`, click **Try it out**, then **Execute**. You should see Alice.
 
 You are now logged in as Alice for every call, until you reload the page.
 
-**To become someone else,** repeat steps 2 to 5 with another email. In step 5, click **Logout** first. That only makes the page forget the old token. Everyone has the password `demo-password-123`:
+**To become someone else,** repeat steps 2 to 5, changing the email in step 3. In step 5, click **Logout** first. That only makes the page forget the old token. Everyone has the password `demo-password-123`:
 
 | Email               | Team Red | Team Blue |
 | ------------------- | -------- | --------- |
@@ -49,12 +44,12 @@ You are now logged in as Alice for every call, until you reload the page.
 
 ## Things to try
 
-Each call needs **Try it out**, then **Execute**. As Alice:
+Each call needs **Try it out**, then **Execute**. Whatever is in the boxes is sent, including the sample text, so change it to what you want. As Alice:
 
 1. `GET /api/v1/teams` shows her team. Copy its `id`: the other calls ask for it as `teamId`.
-2. `GET /api/v1/teams/{teamId}/notes` lists the notes she can see. Replace the example `teamId` with hers, and leave the rest empty.
+2. `GET /api/v1/teams/{teamId}/notes` lists the notes she can see. Paste in the `teamId` and leave the rest as it is. Each note has an `id`, which other calls ask for as `noteId`.
 3. `POST /api/v1/teams/{teamId}/notes` creates one. It is private unless you send `"visibility": "team"`.
-4. `PATCH /api/v1/teams/{teamId}/notes/{noteId}` edits or shares it. Put the note's current `version` in `If-Match`, with the quotes: `"1"`.
+4. `PATCH /api/v1/teams/{teamId}/notes/{noteId}` edits or shares it. Send only what you want to change: `{ "visibility": "team" }` shares it. Put the note's current `version` in `If-Match`, with the quotes: `"1"`.
 5. Log in as Carol, who is in the other team, and list the notes of Alice's team. You get a 404.
 
 Prefer the command line? The [terminal walkthrough](#try-it-in-the-terminal) shows sharing, privacy and edit conflicts in a few commands.

@@ -5,6 +5,13 @@ import { z } from './zod.js';
 export const uuidSchema = z.uuid().openapi({ example: '3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10' });
 
 /**
+ * An ID in the path of a request. It has no example, because Swagger UI fills examples into the
+ * form and sends them: a made-up ID looks real and only leads to a puzzling 404. Without one, the
+ * box stays empty and Swagger UI asks for it.
+ */
+export const idParamSchema = z.uuid();
+
+/**
  * A note's version number in a URL. Only plain digits: z.coerce would also accept "1e0" or "0x1".
  * The upper bound is that of a Postgres integer, which would otherwise answer with an error.
  */

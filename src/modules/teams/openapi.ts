@@ -7,13 +7,13 @@ import {
   problemResponses,
   type RegisterPaths,
 } from '../../http/openapi.js';
-import { uuidSchema } from '../../http/schemas.js';
+import { idParamSchema } from '../../http/schemas.js';
 import { z } from '../../http/zod.js';
 import { teamInputSchema, teamListSchema, teamSchema } from './schemas.js';
 
 const TEAMS_PATH = `${API_PREFIX}/teams`;
 const TEAM_PATH = `${TEAMS_PATH}/{teamId}`;
-const teamParams = z.object({ teamId: uuidSchema });
+const teamParams = z.object({ teamId: idParamSchema });
 
 /** Registers the teams paths. */
 export const registerTeamsPaths: RegisterPaths = (registry) => {
