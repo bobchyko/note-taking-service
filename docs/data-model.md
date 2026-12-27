@@ -71,7 +71,7 @@ erDiagram
   }
 ```
 
-`note_versions` holds every version of every note, including the current one, which is therefore stored twice. Each row is written in the same transaction as the change to the note. For notes that existed before this table did, the migration stored their version at that time and credited the author. Their earlier versions are unknown. [ADR 0013](adr/0013-version-history.md) explains who may see which version.
+`note_versions` holds every version of every note, including the current one, which is therefore stored twice. Each row is written in the same transaction as the change to the note. For notes that existed before this table did, the migration stored their version at that time, credited to whoever last changed the note according to the audit log, or else to the author. Their earlier versions are unknown. [ADR 0013](adr/0013-version-history.md) explains who may see which version.
 
 `audit_events` stands alone on purpose. Its IDs are not foreign keys, so events outlive the notes and teams they mention. [ADR 0012](adr/0012-audit-log.md) explains the table.
 

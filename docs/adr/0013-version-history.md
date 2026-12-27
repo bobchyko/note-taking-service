@@ -27,7 +27,7 @@ The table `note_versions` keeps the title, body and visibility of every version 
 
 **The audit log** ([ADR 0012](0012-audit-log.md)) records listing, viewing and restoring, and refusals. An event about a hidden version is stored as private, so admins never see it. That covers the author reading an old draft, and anyone's refused attempt. Events do not contain version numbers: "restored version 2" would tell admins about a version 2 they cannot see.
 
-**Notes from before this feature** start their history with the version they had when the migration ran, credited to the author. What they said earlier, and who really made the last edit, is unknown.
+**Notes from before this feature** start their history with the version they had when the migration ran. What they said earlier is unknown. The version is credited to whoever last changed the note according to the audit log. If the last change is older than the audit log, nobody knows who made it, and the author is credited.
 
 ## Main reason
 
