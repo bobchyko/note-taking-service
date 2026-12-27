@@ -1,0 +1,57 @@
+# Who can do what
+
+The rules live in [src/authz/policy.ts](../src/authz/policy.ts), and [ADR 0009](adr/0009-authorization.md) explains why they are this way. This page is written by hand, so if it ever disagrees with the code, the code is right.
+
+A request without a valid token gets 401 on every endpoint except registration, login, the health check and the API docs.
+
+## Teams and members
+
+An outsider is anyone who is not in the team, including members of other teams.
+
+| Action              | Endpoint                                  | Outsider | Member | Admin |
+| ------------------- | ----------------------------------------- | -------- | ------ | ----- |
+| Create a team       | `POST /teams`                             | Yes      | Yes    | Yes   |
+| List my own teams   | `GET /teams`                              | Yes      | Yes    | Yes   |
+| View a team         | `GET /teams/{teamId}`                     | 404      | Yes    | Yes   |
+| Rename a team       | `PATCH /teams/{teamId}`                   | 404      | 403    | Yes   |
+| Delete a team       | `DELETE /teams/{teamId}`                  | 404      | 403    | Yes   |
+| List members        | `GET /teams/{teamId}/members`             | 404      | Yes    | Yes   |
+| Add a member        | `POST /teams/{teamId}/members`            | 404      | 403    | Yes   |
+| Change a role       | `PATCH /teams/{teamId}/members/{userId}`  | 404      | 403    | Yes*  |
+| Remove someone else | `DELETE /teams/{teamId}/members/{userId}` | 404      | 403    | Yes   |
+| Leave               | `DELETE /teams/{teamId}/members/{userId}` | 404      | Yes    | Yes*  |
+
+\* Refused with 409 `LAST_ADMIN` when it would leave the team without an admin.
+
+Creating a team makes you its admin. The first two rows do not depend on any existing team.
+
+## Notes
+
+Any member, whatever their role, can create notes and list or search the ones they can see. Outsiders get 404.
+
+For one existing note (`/teams/{teamId}/notes/{noteId}`):
+
+| Action                       | Outsider | Author | Other member, private | Admin, private | Other member, team | Admin, team |
+| ---------------------------- | -------- | ------ | --------------------- | -------------- | ------------------ | ----------- |
+| View (`GET`)                 | 404      | Yes    | 404                   | 404            | Yes                | Yes         |
+| Edit title or body (`PATCH`) | 404      | Yes    | 404                   | 404            | 403                | Yes         |
+| Change visibility (`PATCH`)  | 404      | Yes    | 404                   | 404            | 403                | 403         |
+| Delete (`DELETE`)            | 404      | Yes    | 404                   | 404            | 403                | Yes         |
+
+"Private" and "team" are the note's visibility. "Admin" means an admin who did not write the note. "Author" means an author who is still in the team.
+
+- A `PATCH` that includes `visibility` needs permission to change visibility, even if it also changes the title or body.
+- Lists and search leave out notes the caller cannot see. They do not report how many were left out.
+
+## Why 404 and not 403
+
+A 403 says "this exists, but not for you". For another team's data, or a teammate's private note, the existence is itself private. We use 403 only when the caller can already see the thing.
+
+The order of checks protects this too. Membership is checked before the body is read, and a missing `If-Match` is reported only after the note is known to be visible.
+
+## When access changes
+
+- **Removed from a team:** access ends with the next request, because membership is read from the database every time.
+- **Leaving:** team notes stay with the team. Private notes are kept, but nobody can open them unless the author rejoins.
+- **Un-sharing a note:** the author sets it back to `private`. Teammates, admins included, then get 404. Anything they already read or copied is of course out of our hands.
+- **Deleting a team:** everything in it is deleted for good.
