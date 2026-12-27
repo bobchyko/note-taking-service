@@ -100,6 +100,8 @@ The quotes are part of the value. On a 412, read the note again, reapply your ch
 
 A `nextCursor` of `null` means this was the last page. Keep the filters the same while paging. Cursors mark a position, not a page number, so notes added or deleted in the meantime do not cause repeats or gaps. Treat them as opaque text.
 
+The audit log, `GET /teams/{teamId}/audit-events`, takes `limit` and `cursor` in the same way.
+
 Lists of teams and members are not paged, because we expect them to stay small. They return `{ "items": [...] }` as well, so paging can be added without breaking clients.
 
 ## Rate limits

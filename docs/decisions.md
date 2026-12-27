@@ -28,6 +28,7 @@ Logging in returns a random token. The database keeps a hash of it, and logging 
 - [ADR 0009](adr/0009-authorization.md): who can do what, and why outsiders always get a 404.
 - [ADR 0010](adr/0010-concurrent-edits.md): stale edits are rejected, not merged or overwritten.
 - [ADR 0011](adr/0011-testing.md): tests run against a real Postgres.
+- [ADR 0012](adr/0012-audit-log.md): every note access is recorded, and a request that cannot be recorded fails.
 
 ## Build log
 
@@ -47,7 +48,7 @@ Choices that were reopened, surprising or took notable effort. Nobody timed them
 **Departed from the plan, or filled a gap in it**
 
 - **Adding a member checks for the admin role before looking up the email.** The planned order would have let any member test which addresses are registered.
-- **The visibility rule is written twice**, in code for changes and in SQL for reading, lists and search. Filtering in SQL keeps hidden notes from affecting pages and cursors. Comments on both sides say to keep them in step.
+- **The visibility rule is written twice**, in code for single notes and in SQL for lists and search. Filtering in SQL keeps hidden notes from affecting pages and cursors. Comments on both sides say to keep them in step.
 - **Demo data is all or nothing.** Filling in only what is missing would bring back notes that a reviewer had deleted, on every restart.
 - **Logging in deletes that person's expired sessions**, so the table does not need a scheduled cleanup.
 - **Finished successful logins do not count towards the rate limit**, so an office behind one address can log in. After too many failures, even the right password has to wait.

@@ -179,6 +179,12 @@ const MATRIX: MatrixRow[] = [
     expected: { member: 403, author: 204, admin: 204 },
     send: (client, w) => client.delete(`/teams/${w.teamId}/notes/${w.teamNoteId}`),
   },
+  {
+    route: 'GET /teams/{teamId}/audit-events',
+    what: 'read the audit log',
+    expected: { member: 403, author: 403, admin: 200 },
+    send: (client, w) => client.get(`/teams/${w.teamId}/audit-events`),
+  },
 ];
 
 /** The only error code each refused request in the matrix may carry. */
