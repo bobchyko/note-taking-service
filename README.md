@@ -202,8 +202,8 @@ The most important tests check that nobody sees what they should not: each kind 
 
 ## Documentation
 
+- [How it works, in three pictures](docs/architecture.md): the parts, who can see what, and what happens during an edit
 - [Decisions on one page](docs/decisions.md), with links to every decision record
-- [Architecture](docs/architecture.md): the parts, and what happens to a request
 - [Data model](docs/data-model.md): tables, constraints and indexes
 - [Who can do what](docs/authorization.md): the full permission table
 - [API conventions](docs/api-conventions.md): errors, paging and conflicting edits
