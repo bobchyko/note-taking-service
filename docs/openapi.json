@@ -1580,8 +1580,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": false,
             "name": "authorId",
