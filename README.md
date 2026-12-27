@@ -4,6 +4,8 @@ A REST API where several small teams write notes and share them within their tea
 
 It is built with TypeScript, Express and Postgres.
 
+> **Cautious about running a stranger's code? Good.** [Before you run this](docs/reviewer-safety.md) lists what this repository runs, how to check it on GitHub first, and the safest way to try it.
+
 ## Start it
 
 You need [Docker](https://docs.docker.com/get-started/get-docker/), and it must be running. Nothing else.
@@ -201,6 +203,7 @@ The most important tests check that nobody sees what they should not: each kind 
 - [Data model](docs/data-model.md): tables, constraints and indexes
 - [Who can do what](docs/authorization.md): the full permission table
 - [API conventions](docs/api-conventions.md): errors, paging and conflicting edits
+- [Before you run this](docs/reviewer-safety.md): what runs on your machine, and how to check it
 - [Development](docs/development.md): running from source, commands and migrations
 - [Sharing with one person or another team](docs/future-sharing-grants.md): designed, not built
 
