@@ -32,7 +32,9 @@ export const updateNoteSchema = z
   })
   .refine((changes) => Object.keys(changes).length > 0, 'Send at least one field to change')
   // The OpenAPI generator cannot see inside `refine`, so the rule is stated again for it.
-  .openapi('UpdateNote', { minProperties: 1 });
+  // The example has one field only. Swagger UI sends it as it stands, and one with every field would
+  // replace the text and stop sharing the note for someone who only meant to change the title.
+  .openapi('UpdateNote', { minProperties: 1, example: { title: 'Sprint retro, updated' } });
 export type UpdateNoteInput = z.output<typeof updateNoteSchema>;
 
 /** Query string of GET /notes. All filters are optional and combine with AND. */

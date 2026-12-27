@@ -7,7 +7,7 @@ import {
   problemResponses,
   type RegisterPaths,
 } from '../../http/openapi.js';
-import { uuidSchema, versionParamSchema } from '../../http/schemas.js';
+import { idParamSchema, versionParamSchema } from '../../http/schemas.js';
 import { z } from '../../http/zod.js';
 import {
   createNoteSchema,
@@ -24,8 +24,8 @@ const COLLECTION_PATH = `${API_PREFIX}/teams/{teamId}/notes`;
 const NOTE_PATH = `${COLLECTION_PATH}/{noteId}`;
 const VERSIONS_PATH = `${NOTE_PATH}/versions`;
 
-const teamParams = z.object({ teamId: uuidSchema });
-const noteParams = teamParams.extend({ noteId: uuidSchema });
+const teamParams = z.object({ teamId: idParamSchema });
+const noteParams = teamParams.extend({ noteId: idParamSchema });
 const versionParams = noteParams.extend({ version: versionParamSchema });
 
 /** Response header sent with every single note. */

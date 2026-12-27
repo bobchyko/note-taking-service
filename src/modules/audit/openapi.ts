@@ -6,7 +6,7 @@ import {
   problemResponses,
   type RegisterPaths,
 } from '../../http/openapi.js';
-import { uuidSchema } from '../../http/schemas.js';
+import { idParamSchema } from '../../http/schemas.js';
 import { z } from '../../http/zod.js';
 import { auditEventListSchema, listAuditEventsQuerySchema } from './schemas.js';
 
@@ -23,7 +23,7 @@ export const registerAuditPaths: RegisterPaths = (registry) => {
       'used their version history, and who was refused, newest first. What happened to a note ' +
       'while it was private is never included, nor is anyone reading, or trying to read or ' +
       'restore, a version from that time.',
-    request: { params: z.object({ teamId: uuidSchema }), query: listAuditEventsQuerySchema },
+    request: { params: z.object({ teamId: idParamSchema }), query: listAuditEventsQuerySchema },
     responses: {
       200: jsonResponse('One page of events', auditEventListSchema),
       ...problemResponses(400, 401, 403, 404),

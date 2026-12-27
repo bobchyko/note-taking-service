@@ -10,7 +10,7 @@ export const teamInputSchema = z
   // Strict: an unknown field is an error, so a typo is reported instead of silently ignored.
   .strictObject({
     // Trimmed before the length check, so a name of only spaces is rejected as empty.
-    name: z.string().trim().min(1).max(100).openapi({ example: 'Team Red' }),
+    name: z.string().trim().min(1).max(100).openapi({ example: 'My new team' }),
   })
   .openapi('TeamInput');
 export type TeamInput = z.output<typeof teamInputSchema>;

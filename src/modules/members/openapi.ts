@@ -7,14 +7,14 @@ import {
   problemResponses,
   type RegisterPaths,
 } from '../../http/openapi.js';
-import { uuidSchema } from '../../http/schemas.js';
+import { idParamSchema } from '../../http/schemas.js';
 import { z } from '../../http/zod.js';
 import { addMemberSchema, changeRoleSchema, memberListSchema, memberSchema } from './schemas.js';
 
 const MEMBERS_PATH = `${API_PREFIX}/teams/{teamId}/members`;
 const MEMBER_PATH = `${MEMBERS_PATH}/{userId}`;
-const teamParams = z.object({ teamId: uuidSchema });
-const memberParams = z.object({ teamId: uuidSchema, userId: uuidSchema });
+const teamParams = z.object({ teamId: idParamSchema });
+const memberParams = z.object({ teamId: idParamSchema, userId: idParamSchema });
 
 /** Registers the members paths. */
 export const registerMembersPaths: RegisterPaths = (registry) => {

@@ -242,7 +242,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100,
-            "example": "Team Red"
+            "example": "My new team"
           }
         },
         "required": [
@@ -327,7 +327,11 @@
         "required": [
           "email"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "example": {
+          "email": "carol@example.com",
+          "role": "member"
+        }
       },
       "ChangeRoleInput": {
         "type": "object",
@@ -339,7 +343,10 @@
         "required": [
           "role"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "example": {
+          "role": "member"
+        }
       },
       "Note": {
         "type": "object",
@@ -484,7 +491,10 @@
           }
         },
         "additionalProperties": false,
-        "minProperties": 1
+        "minProperties": 1,
+        "example": {
+          "title": "Sprint retro, updated"
+        }
       },
       "NoteVersionList": {
         "type": "object",
@@ -1019,8 +1029,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1085,8 +1094,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1181,8 +1189,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1252,8 +1259,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1318,8 +1324,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1426,8 +1431,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1436,8 +1440,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "userId",
@@ -1542,8 +1545,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1552,8 +1554,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "userId",
@@ -1633,8 +1634,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1734,8 +1734,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1854,8 +1853,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1864,8 +1862,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "noteId",
@@ -1942,8 +1939,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -1952,8 +1948,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "noteId",
@@ -2088,8 +2083,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -2098,8 +2092,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "noteId",
@@ -2169,8 +2162,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -2179,8 +2171,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "noteId",
@@ -2270,8 +2261,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -2280,8 +2270,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "noteId",
@@ -2290,8 +2279,7 @@
           {
             "schema": {
               "type": "integer",
-              "minimum": 1,
-              "example": 1
+              "minimum": 1
             },
             "required": true,
             "name": "version",
@@ -2358,8 +2346,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",
@@ -2368,8 +2355,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "noteId",
@@ -2378,8 +2364,7 @@
           {
             "schema": {
               "type": "integer",
-              "minimum": 1,
-              "example": 1
+              "minimum": 1
             },
             "required": true,
             "name": "version",
@@ -2496,8 +2481,7 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "example": "3f0c2b8e-6a52-4c0e-9d5b-2f6f3f1f7a10"
+              "format": "uuid"
             },
             "required": true,
             "name": "teamId",

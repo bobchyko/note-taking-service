@@ -83,6 +83,28 @@ describe('OpenAPI document', () => {
     }
   });
 
+  it('gives path parameters no example, so that Swagger UI asks for a real value', () => {
+    for (const [key, operation] of documentedOperations()) {
+      for (const parameter of operation.parameters ?? []) {
+        if (parameter.in !== 'path') continue;
+        expect(parameter.schema?.example, `${key} ${parameter.name}`).toBeUndefined();
+      }
+    }
+  });
+
+  it('shows an edit of one field, so that trying it does not change sharing by accident', () => {
+    const { UpdateNote } = createOpenApiDocument().components?.schemas ?? {};
+    expect(UpdateNote).toMatchObject({ example: { title: expect.any(String) as string } });
+    expect(UpdateNote).not.toHaveProperty('example.visibility');
+    expect(UpdateNote).not.toHaveProperty('example.body');
+  });
+
+  it('never suggests making someone an admin', () => {
+    const { AddMemberInput, ChangeRoleInput } = createOpenApiDocument().components?.schemas ?? {};
+    expect(AddMemberInput).toMatchObject({ example: { role: 'member' } });
+    expect(ChangeRoleInput).toMatchObject({ example: { role: 'member' } });
+  });
+
   it('is the document served at /docs/json', async () => {
     const res = await request(t.app).get('/docs/json');
     expect(res.status).toBe(200);
