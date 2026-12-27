@@ -351,13 +351,6 @@ describe('access to members', () => {
     client.delete(`${path}/${id}`),
   ];
 
-  it('needs a login', async () => {
-    const { member, outsider, path } = await setup();
-    for (const req of requestsBy(t.anonymous, path, outsider.email, member.id)) {
-      expectProblem(await req, 401, 'UNAUTHENTICATED');
-    }
-  });
-
   it('answers outsiders 404, even an admin of another team', async () => {
     const { member, outsider, team, path } = await setup();
     await createTeam(t.db, { admins: [outsider] });

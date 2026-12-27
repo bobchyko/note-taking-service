@@ -207,7 +207,8 @@ describe('rate limiting', () => {
     expect((await request(app).get('/limited')).status).toBe(204);
     const res = await request(app).get('/limited');
     expectProblem(res, 429, 'RATE_LIMITED');
-    expect(res.headers['retry-after']).toBeDefined();
+    // Whole seconds, so that a client knows how long to wait.
+    expect(res.headers['retry-after']).toMatch(/^[1-9]\d*$/);
   });
 });
 

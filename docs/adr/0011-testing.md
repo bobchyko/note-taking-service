@@ -6,7 +6,7 @@
 
 - **Unit tests** cover pure logic: every combination in the permission policy, cursors, hashing and configuration. They need no Docker.
 - **Integration tests** send HTTP requests to the app with a real Postgres behind it. One throwaway container serves the whole run, and each test file gets its own database, cloned from a migrated template.
-- **Isolation tests** try each kind of user against every team route, and fail if a mounted team route is missing from their list. They are the most important tests here.
+- **Isolation tests** try each kind of user against every team route, and fail if a mounted team route is missing from their list. These check who is let in, not what the answers contain, so separate tests look for other teams' data and private notes in the answers. Together they are the most important tests here.
 - **Smoke tests** start the real server process.
 - CI requires 90% line coverage.
 
