@@ -1,0 +1,6 @@
+dist
+coverage
+package-lock.json
+# Generated files: drizzle-kit and `npm run openapi:export` own their formatting.
+drizzle
+docs/openapi.json

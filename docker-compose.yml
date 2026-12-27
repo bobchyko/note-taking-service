@@ -1,0 +1,37 @@
+# `docker compose up` runs Postgres and the API together, migrated and seeded with demo data.
+# `docker compose up -d db` starts only the database, for local development with `npm run dev`.
+# Ports are published on loopback only, because the demo credentials are public.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: notes
+      POSTGRES_PASSWORD: notes
+      POSTGRES_DB: notes
+    ports:
+      - '127.0.0.1:${DB_PORT:-5432}:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # `-h 127.0.0.1` matters: while the image initialises, it runs a temporary server on the Unix
+      # socket only. Checking over TCP avoids reporting that one as ready.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U notes -d notes']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://notes:notes@db:5432/notes
+      PORT: 3000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SEED_DEMO_DATA: 'true'
+    ports:
+      - '127.0.0.1:${APP_PORT:-3000}:3000'
+
+volumes:
+  db-data:
