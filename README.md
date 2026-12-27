@@ -193,6 +193,8 @@ npm test
 
 The tests start their own throwaway Postgres, so the service does not have to be running and its data is not touched. For the tests that need no Docker, run `npx vitest run --project unit`.
 
+**Rather not run them yourself?** They run on GitHub for every pull request and every change to `main`. Open the [CI workflow](../../actions/workflows/ci.yml) in the Actions tab to see the results. To start a new run, click **Run workflow** there, which needs write access to the repository.
+
 The most important tests check that nobody sees what they should not: each kind of user is tried against every team route, and a new team route that is left out fails the tests. [ADR 0011](docs/adr/0011-testing.md) explains the approach.
 
 ## Documentation
